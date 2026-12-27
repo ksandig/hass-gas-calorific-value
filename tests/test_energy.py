@@ -1,8 +1,12 @@
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.models import (
+    StatisticMeanType,
+    StatisticMetaData,
+)
 from homeassistant.components.recorder.statistics import (
+    async_add_external_statistics,
     async_import_statistics,
     statistics_during_period,
 )
@@ -53,7 +57,23 @@ def test_unknown_month_not_backfilled_with_future_value():
     assert counts["missing_hours"] == 1
 
 
-async def test_real_recorder_import_reload_and_source_preserved(recorder_mock, hass):
+async def test_real_recorder_import_reload_and_source_preserved(
+    recorder_mock, hass, monkeypatch
+):
+    # HA 2026.12 rejects imports without explicit unit_class. Exercise that
+    # contract while running a real HA 2025.8 recorder.
+    def strict_import(hass, metadata, rows):
+        assert metadata["unit_class"] == "energy"
+        assert metadata["mean_type"] == StatisticMeanType.NONE
+        # Our real 2025.8 database does not have this column.
+        legacy = {key: value for key, value in metadata.items() if key != "unit_class"}
+        return async_add_external_statistics(hass, legacy, rows)
+
+    monkeypatch.setitem(StatisticMetaData.__annotations__, "unit_class", str)
+    monkeypatch.setattr(
+        "custom_components.gas_calorific_value.energy.async_add_external_statistics",
+        strict_import,
+    )
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     start = end - timedelta(hours=4)
     meter = "sensor.test_gas_meter"

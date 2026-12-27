@@ -10,7 +10,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Mapping
 
 from homeassistant.components.recorder import get_instance
-from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.models import (
+    StatisticMeanType,
+    StatisticMetaData,
+)
 from homeassistant.components.recorder.statistics import (
     async_add_external_statistics,
     list_statistic_ids,
@@ -20,6 +23,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import EnergyConverter
 
 from .const import BACKFILL_MONTHS, CONF_METER, CONF_Z, DOMAIN
 from .models import Snapshot, month_key
@@ -216,6 +220,9 @@ class EnergyHistory:
         self.counts: dict[str, int] = {}
         self.periods = {}
         self.status = "waiting"
+        self.error_stage: str | None = None
+        self.error_type: str | None = None
+        self._stage = "initialization"
         self.listeners = []
         self._running = False
         self._stopped = False
@@ -247,11 +254,19 @@ class EnergyHistory:
             return
         self._running = True
         try:
+            self.error_stage = None
+            self.error_type = None
             await self._refresh()
-        except Exception:
+        except Exception as err:
             # No source paths, entities or customer identifiers in logs.
             self.status = "error"
-            _LOGGER.warning("Gas energy statistics update failed; will retry")
+            self.error_stage = self._stage
+            self.error_type = type(err).__name__
+            _LOGGER.warning(
+                "Gas energy statistics update failed at %s (%s); will retry",
+                self.error_stage,
+                self.error_type,
+            )
         finally:
             self._running = False
             if not self._stopped:
@@ -259,6 +274,7 @@ class EnergyHistory:
                     listener()
 
     async def _refresh(self):
+        self._stage = "read_recorder"
         now = dt_util.utcnow()
         end = now.replace(minute=0, second=0, microsecond=0)
         if self.samples:
@@ -297,6 +313,7 @@ class EnergyHistory:
                 self.factors[-1] = (effective, z, manual)
             else:
                 self.factors.append((effective, z, manual))
+        self._stage = "convert"
         quality = {}
         totals, counts = await self.hass.async_add_executor_job(
             convert,
@@ -308,6 +325,7 @@ class EnergyHistory:
         )
         if self._stopped:
             return
+        self._stage = "save_ledger"
         await self.store.async_save({"samples": self.samples, "factors": self.factors})
         if self._stopped:
             return
@@ -316,6 +334,7 @@ class EnergyHistory:
             for stamp, value in totals.items()
             if stamp not in existing or abs(existing[stamp] - value) > 1e-7
         ]
+        self._stage = "import_statistics"
         if changes:
             async_add_external_statistics(
                 self.hass,
@@ -324,11 +343,17 @@ class EnergyHistory:
                     "source": DOMAIN,
                     "name": f"{self.entry.title} – gas energy",
                     "unit_of_measurement": "kWh",
+                    **(
+                        {"unit_class": EnergyConverter.UNIT_CLASS}
+                        if "unit_class" in StatisticMetaData.__annotations__
+                        else {}
+                    ),
                     "has_sum": True,
                     "mean_type": StatisticMeanType.NONE,
                 },
                 changes,
             )
+        self._stage = "period_values"
         self.periods = period_values(self.samples, totals, dt_util.now(), quality)
         self.total = totals[max(totals)]
         self.counts = counts

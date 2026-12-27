@@ -128,6 +128,8 @@ class EnergySensor(SensorEntity):
         return {
             "statistic_id": self.energy.target,
             "conversion_status": self.energy.status,
+            "error_stage": self.energy.error_stage,
+            "error_type": self.energy.error_type,
             "periods": self.energy.periods,
             **self.energy.counts,
         }
