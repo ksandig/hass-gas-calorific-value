@@ -12,6 +12,9 @@ from homeassistant.components.recorder.statistics import (
 )
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done,
+)
 
 from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.energy import convert
@@ -92,7 +95,7 @@ async def test_real_recorder_import_reload_and_source_preserved(
             for i in range(3)
         ],
     )
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Test gas",
@@ -106,7 +109,7 @@ async def test_real_recorder_import_reload_and_source_preserved(
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     energy = entry.runtime_data.energy
     assert energy.status == "ready"
     assert energy.total == 18, (energy.status, energy.error_stage, energy.error_type)
@@ -130,7 +133,7 @@ async def test_real_recorder_import_reload_and_source_preserved(
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     assert (await read()) == result
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -178,7 +181,7 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
             for i in range(3)
         ],
     )
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Monthly gas",
@@ -190,13 +193,13 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
     with patch(path, new=AsyncMock(side_effect=[{month: 10}, {}])):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     energy = entry.runtime_data.energy
     assert energy.total == 18, (energy.status, energy.error_stage, energy.error_type)
     with patch(path, new=AsyncMock(side_effect=[{month: 12}, {}])):
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     assert energy.total == 21.6
     result = await recorder_mock.async_add_executor_job(
         statistics_during_period,
@@ -244,7 +247,7 @@ async def test_source_reset_uses_recorder_sum_not_meter_state(recorder_mock, has
             for i, (state, total) in enumerate(source_rows)
         ],
     )
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Replacement",
@@ -259,7 +262,7 @@ async def test_source_reset_uses_recorder_sum_not_meter_state(recorder_mock, has
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    await recorder_mock.async_block_till_done()
+    await async_wait_recording_done(hass)
     energy = entry.runtime_data.energy
     assert energy.status == "ready", (energy.error_stage, energy.error_type)
     assert energy.total == 1.30557328

@@ -73,9 +73,37 @@ def test_reject_cross_origin_and_ambiguous():
     with pytest.raises(ProviderError):
         discover_links(HTML.replace(MAP, "https://evil.invalid" + MAP))
     with pytest.raises(ProviderError):
-        discover_links(HTML + '<a href="/other/2026-10-brennwerte.xlsx">Other</a>')
+        discover_links(
+            HTML
+            + '<a href="/other/2026-10-brennwerte.xlsx">Abrechnungsbrennwerte 10/2026</a>'
+        )
     with pytest.raises(ProviderError):
         discover_links(HTML.replace("10/2026", "11/2026"))
+
+
+def test_live_filename_anomalies_and_query_strings():
+    # Reproduce the observed public Sitefinity HTML with nested span/icon
+    # and a mislabeled filename, not a customer's data.
+    publications = {
+        "202506": "2026-06_brennwerte.xlsx?sfvrsn=8ede4af8_4",
+        "202510": "abrechnungsbrennwerte-10-2025.xlsx?sfvrsn=abc_0",
+        "202601": "01-2026-brennwert.xlsx?sfvrsn=abc_1",
+        "202606": "2026-06_brennwertefbc4e511-4f89-43ab-9974-2d0b4e837d6b.xlsx?sfvrsn=56b755f8_3",
+    }
+    links = "".join(
+        f'<a href="/Media/{file}" title="Download Abrechnungsbrennwerte {month[4:]}/{month[:4]}">'
+        f'<i aria-hidden="true"></i><span>Abrechnungsbrennwerte {month[4:]}/{month[:4]}</span></a>'
+        for month, file in publications.items()
+    )
+    _, _, months = discover_links(HTML + links)
+    assert len(months) == 6
+    for month, file in publications.items():
+        assert months[month] == "https://www.mitnetz-gas.de/Media/" + file
+    # Unlabelled links are not attributed to a month by filename.
+    _, _, months = discover_links(
+        HTML + '<a href="/other/2026-10-brennwerte.xlsx">Download</a>'
+    )
+    assert len(months) == 2
 
 
 @pytest.mark.parametrize(

@@ -163,7 +163,15 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema(
-                {vol.Required(field): str, **_numeric_schema(provider, user_input)}
+                {
+                    vol.Required(
+                        field,
+                        description={"suggested_value": user_input[field]}
+                        if user_input is not None and field in user_input
+                        else None,
+                    ): str,
+                    **_numeric_schema(provider, user_input),
+                }
             ),
             errors=errors,
         )

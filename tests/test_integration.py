@@ -317,6 +317,22 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
         result["flow_id"], {**params, "market_location_id": "invalid"}
     )
     assert result["errors"] == {"market_location_id": "invalid_malo"}
+    field = next(
+        k for k in result["data_schema"].schema if str(k) == "market_location_id"
+    )
+    assert field.description["suggested_value"] == "invalid"
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(side_effect=ProviderError("Failure")),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**params, "market_location_id": identifier}
+        )
+        assert result["errors"] == {"base": "cannot_connect"}
+        field = next(
+            k for k in result["data_schema"].schema if str(k) == "market_location_id"
+        )
+        assert field.description["suggested_value"] == identifier
     with patch(
         "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
         new=AsyncMock(return_value={previous: 11.5}),

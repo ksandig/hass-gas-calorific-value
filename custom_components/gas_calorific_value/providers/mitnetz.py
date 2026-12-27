@@ -19,7 +19,6 @@ from . import ProviderError, UnknownIdentifier
 
 URL = "https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung"
 HOST = "www.mitnetz-gas.de"
-MONTH_FILE = re.compile(r"([0-9]{4})-([0-9]{2})[-_]brennwerte\.xlsx", re.I)
 MAPPING_FILE = re.compile(
     r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2}_)?zusammenstellung_marktlokation-mit-brennwertbezirk_ab([0-9]{2}-[0-9]{2}-[0-9]{4})\.xlsx",
     re.I,
@@ -64,18 +63,14 @@ def discover_links(html: str) -> tuple[str, str, dict[str, str]]:
         name = unquote(parsed.path.rsplit("/", 1)[-1])
         if not name.lower().endswith(".xlsx"):
             continue
-        file_match = MONTH_FILE.fullmatch(name)
         label_match = re.fullmatch(
             r"Abrechnungsbrennwerte ([0-9]{2})/([0-9]{4})", label, re.I
         )
-        if file_match or label_match:
-            month = (
-                "".join(file_match.groups())
-                if file_match
-                else label_match[2] + label_match[1]
-            )
-            if label_match and month != label_match[2] + label_match[1]:
-                raise ProviderError("Conflicting publication month")
+        if label_match:
+            # MITNETZ has published June 2025 under a filename containing
+            # 2026-06. The visible description selects the download; its
+            # workbook must independently confirm the requested month.
+            month = label_match[2] + label_match[1]
             if not valid_month(month):
                 continue
             if month in months and months[month] != link:

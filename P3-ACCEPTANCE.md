@@ -33,3 +33,15 @@ https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwert
   factor sensor and optional energy statistics. Use separate meter if converting
   to avoid duplicate energy entries.
 - P3.6: CI and HA-Test acceptance; release/merge separately authorized.
+
+
+## Live HA-Test discovery (27 December 2026)
+
+- The publication page returned HTTP 200 without redirects.
+- Actual HTML labels June 2025 as 06/2025 even though its filename contains
+  2026-06; June 2026 has a different UUID-bearing filename. October 2025 and
+  January 2026 have other filename conventions.
+- v0.3.1 uses visible publication labels, retains full URLs including query
+  strings, and still validates the workbook month. Conflicting links for the
+  same labelled month are rejected. Unlabelled monthly links are ignored.
+- Real setup, downloads and historical sheet formats still need to be verified.
