@@ -2,14 +2,22 @@
 
 Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Erster Anbieter: inetz GmbH. Unabhängiges Projekt.
 
-**Entwicklungsstand P1 – noch kein Release, nicht produktiv installieren.**
+**Entwicklungsstand P2 – noch kein Release, nicht produktiv installieren.**
 
-Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Zustandszahl und Ersatzbrennwert sind optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
+Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
 
-Die Integration fragt täglich die letzten zwölf abgeschlossenen Monate ab und hält veröffentlichte Werte lokal im Cache. Sie stellt Brennwert, Bezugsmonat, Datenstatus, letzte erfolgreiche Abfrage, Zustandszahl und Umrechnungsfaktor zur Verfügung. Ohne Zustandszahl bleiben die beiden zugehörigen Sensoren unbekannt. Die Bestandsentitäten bleiben unverändert. **Die Verbrauchsumrechnung m³ → kWh folgt erst in P2.**
+Die Integration fragt täglich die letzten zwölf abgeschlossenen Monate ab und hält veröffentlichte Werte lokal im Cache. Sie stellt Brennwert, Bezugsmonat, Datenstatus, letzte erfolgreiche Abfrage, Zustandszahl und Umrechnungsfaktor zur Verfügung. Ohne Zustandszahl bleiben die beiden zugehörigen Sensoren unbekannt. Die Bestandsentitäten bleiben unverändert. Optional kann ein vorhandener Gaszähler mit m³-Summenstatistik zur historischen und laufenden Umrechnung ausgewählt werden.
 
 Der inetz-Monatsbrennwert ist laut Anbieter ein Orientierungswert. Für den laufenden Monat wird der Vormonatswert nicht als endgültig ausgegeben: Der jeweils letzte veröffentlichte Wert ist vorläufige Grundlage. Der Datenstatus unterscheidet Vormonat, ältere Daten, Cache, manuelle Werte und Ersatzwerte. Mehrmonatige Abrechnungen können durch Mengengewichtung abweichen. Keine verbindliche Abrechnungsrechnung.
 
 Die Messlokation wird in der HA-Konfiguration gespeichert und nur zur Abfrage über HTTPS an inetz übertragen. Keine echten Kennungen in Git, Diagnosen oder Testdaten; keine Rohdaten von HTTP-Anfragen öffentlich teilen. Die Webschnittstelle hat keine öffentlich dokumentierte Stabilitätsgarantie.
 
 Für Installation und Tests siehe [README.md](README.md) und [Projektauftrag](PROJECT.md).
+
+## P2 – Energieumrechnung (Testversion)
+
+Unter Konfigurieren optional den vorhandenen Gaszähler auswählen. GCV liest die stündlichen Summen der letzten bis zu 24 abgeschlossenen Kalendermonate und des laufenden Monats. Die erste Zustandszahl gilt für den Erstimport; spätere Änderungen (auch des manuellen Brennwerts) ab der nächsten vollen Stunde. Aus den Verbrauchsdifferenzen und dem jeweiligen lokalen Monatsbrennwert entsteht eine eigene kWh-Langzeitstatistik. Der erste Zählerwert dient nur als Basis. Spätere Brennwertkorrekturen werden in der GCV-Statistik nachgeführt. Fehlende ältere Faktoren, negative Summendifferenzen sowie Lücken werden gekennzeichnet; Lücken werden gleichmäßig auf Stunden verteilt. Fehlende Faktoren werden nicht als gültige Verbrauchswerte behandelt. Die vorhandene m³-Historie bleibt unverändert.
+
+Der neue Anzeigesensor Gasenergie hat das Attribut `statistic_id`. Im Energie-Dashboard bitte die externe kWh-Statistik (Name endet mit „gas energy“) **anstelle** der m³-Quelle verwenden. Beide gleichzeitig würden doppelt zählen. Der Sensor aktualisiert sich stündlich, nicht minutenweise. Das Attribut `periods` bietet die acht Verbrauchszeiträume mit identischem Stundenabschluss für beide Einheiten. Beispiel: [Mushroom-Karten](examples/dashboard-de.yaml). Historische GCV-Statistiken bleiben bei Deaktivierung und Quellenwechsel erhalten. Sie können bei Bedarf in HA manuell gelöscht werden; solange die Umrechnung aktiviert ist, werden sie erneut erzeugt.
+
+[Prüfplan P2](P2-ACCEPTANCE.md). Keine produktive Installation vor praktischer Abnahme.

@@ -1,4 +1,4 @@
-name: P1 tests
+name: GCV tests
 on:
   push:
   pull_request:

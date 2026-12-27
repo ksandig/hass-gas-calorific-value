@@ -10,19 +10,22 @@
       },
       "inetz": {
         "title": "Configure inetz",
-        "description": "The metering location ID is sent to inetz only to retrieve data. Monthly calorific values are indicative.",
+        "description": "The metering location ID is sent to inetz only to retrieve data. Monthly calorific values are indicative. Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
         "data": {
-          "volume_correction_factor": "Volume correction factor (optional)",
+          "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
-          "metering_location_id": "Metering location ID (33 characters)"
+          "metering_location_id": "Metering location ID (33 characters)",
+          "gas_meter": "Gas meter (m³, optional)"
         }
       },
       "manual": {
         "title": "Manual configuration",
         "data": {
-          "volume_correction_factor": "Volume correction factor (optional)",
-          "manual_calorific_value": "Calorific value (kWh/m³)"
-        }
+          "volume_correction_factor": "Volume correction factor",
+          "manual_calorific_value": "Calorific value (kWh/m³)",
+          "gas_meter": "Gas meter (m³, optional)"
+        },
+        "description": "Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour."
       }
     },
     "error": {
@@ -40,10 +43,12 @@
       "init": {
         "title": "Calculation parameters",
         "data": {
-          "volume_correction_factor": "Volume correction factor (optional)",
+          "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
-          "manual_calorific_value": "Calorific value (kWh/m³)"
-        }
+          "manual_calorific_value": "Calorific value (kWh/m³)",
+          "gas_meter": "Gas meter (m³, optional)"
+        },
+        "description": "Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour."
       }
     },
     "error": {
@@ -87,6 +92,9 @@
       },
       "conversion_factor": {
         "name": "Conversion factor"
+      },
+      "energy_total": {
+        "name": "Gas energy (kWh)"
       }
     }
   }

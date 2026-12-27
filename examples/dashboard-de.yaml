@@ -1,0 +1,102 @@
+# Replace the entity ID in all 8 cards with your actual GCV Gas energy sensor.
+# These are completed-hour values in both units (not the instantaneous meter).
+type: grid
+columns: 2
+square: false
+cards:
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Gestern
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('yesterday', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Heute
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('today', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Letzte Woche
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_week', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Diese Woche
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_week', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Letzter Monat
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_month', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Dieser Monat
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_month', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Letztes Jahr
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_year', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_gasenergie_kwh
+    primary: Dieses Jahr
+    icon: mdi:calendar
+    icon_color: blue
+    multiline_secondary: true
+    secondary: |-
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_year', {}) %}
+      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
+      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+    tap_action:
+      action: more-info

@@ -1,12 +1,17 @@
 {
   "domain": "gas_calorific_value",
   "name": "Gas Calorific Value",
-  "codeowners": ["@ksandig"],
+  "codeowners": [
+    "@ksandig"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/ksandig/hass-gas-calorific-value",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/ksandig/hass-gas-calorific-value/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0",
+  "after_dependencies": [
+    "recorder"
+  ]
 }

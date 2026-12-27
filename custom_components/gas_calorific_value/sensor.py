@@ -24,7 +24,10 @@ async def async_setup_entry(
     keys = ["calorific_value", "reference_month", "data_status", "last_success"]
     # Always register the optional entities so their IDs are stable when options change.
     keys += ["volume_correction_factor", "conversion_factor"]
-    async_add_entities(GasSensor(entry, key) for key in keys)
+    entities = [GasSensor(entry, key) for key in keys]
+    if entry.runtime_data.energy is not None:
+        entities.append(EnergySensor(entry))
+    async_add_entities(entities)
 
 
 class GasSensor(CoordinatorEntity[GasCoordinator], SensorEntity):
@@ -93,3 +96,38 @@ class GasSensor(CoordinatorEntity[GasCoordinator], SensorEntity):
                 "estimate_for_current_month": True,
             }
         return None
+
+
+class EnergySensor(SensorEntity):
+    """Display the last converted cumulative sum; no duplicate HA statistics."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "energy_total"
+    _attr_native_unit_of_measurement = "kWh"
+    _attr_device_class = SensorDeviceClass.ENERGY
+
+    def __init__(self, entry):
+        self.energy = entry.runtime_data.energy
+        self._attr_unique_id = f"{entry.entry_id}_energy_total"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+        )
+
+    async def async_added_to_hass(self):
+        self.energy.listeners.append(self.async_write_ha_state)
+        self.async_on_remove(
+            lambda: self.energy.listeners.remove(self.async_write_ha_state)
+        )
+
+    @property
+    def native_value(self):
+        return self.energy.total
+
+    @property
+    def extra_state_attributes(self):
+        return {
+            "statistic_id": self.energy.target,
+            "conversion_status": self.energy.status,
+            "periods": self.energy.periods,
+            **self.energy.counts,
+        }

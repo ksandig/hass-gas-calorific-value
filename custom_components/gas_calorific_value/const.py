@@ -10,3 +10,5 @@ CONF_FALLBACK = "fallback_calorific_value"
 CONF_MANUAL = "manual_calorific_value"
 UNIT_CALORIFIC = "kWh/m³"
 HISTORY_MONTHS = 12
+CONF_METER = "gas_meter"
+BACKFILL_MONTHS = 24

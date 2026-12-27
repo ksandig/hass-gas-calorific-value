@@ -9,6 +9,8 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -19,6 +21,7 @@ from .const import (
     CONF_FALLBACK,
     CONF_MANUAL,
     CONF_MELO,
+    CONF_METER,
     CONF_PROVIDER,
     CONF_Z,
     DOMAIN,
@@ -35,7 +38,7 @@ NAME = "name"
 def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
     previous = previous or {}
     fields: dict = {
-        vol.Optional(CONF_Z, default=str(previous.get(CONF_Z, ""))): str,
+        vol.Required(CONF_Z, default=str(previous.get(CONF_Z, ""))): str,
     }
     if provider == PROVIDER_INETZ:
         fields[
@@ -45,13 +48,19 @@ def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
         fields[
             vol.Required(CONF_MANUAL, default=str(previous.get(CONF_MANUAL, "")))
         ] = str
+    fields[
+        vol.Optional(
+            CONF_METER,
+            description={"suggested_value": previous.get(CONF_METER)},
+        )
+    ] = EntitySelector(EntitySelectorConfig(domain="sensor", device_class="gas"))
     return fields
 
 
 def _parse_options(values: dict, provider: str) -> tuple[dict, dict]:
     result: dict = {}
     errors: dict = {}
-    fields = [(CONF_Z, correction_factor, False)]
+    fields = [(CONF_Z, correction_factor, True)]
     fields.append(
         (
             CONF_FALLBACK if provider == PROVIDER_INETZ else CONF_MANUAL,
@@ -67,6 +76,8 @@ def _parse_options(values: dict, provider: str) -> tuple[dict, dict]:
             result[key] = validator(value)
         except ValueError:
             errors[key] = "invalid_number"
+    if values.get(CONF_METER):
+        result[CONF_METER] = values[CONF_METER]
     return result, errors
 
 

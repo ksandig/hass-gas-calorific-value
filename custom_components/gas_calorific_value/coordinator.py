@@ -11,7 +11,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, HISTORY_MONTHS
+from .const import BACKFILL_MONTHS, CONF_METER, DOMAIN, HISTORY_MONTHS
 from .models import Snapshot, calorific_value, month_key, select_snapshot, valid_month
 from .providers import Provider, ProviderError
 
@@ -39,6 +39,7 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
             update_interval=timedelta(days=1),
             always_update=False,
         )
+        self._extended_history = bool(entry.options.get(CONF_METER))
         self._provider = provider
         self._manual = manual
         self._fallback = fallback
@@ -79,6 +80,15 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
                 month_key(today, -HISTORY_MONTHS), month_key(today, -1)
             )
             if fresh:
+                if self._extended_history:
+                    try:
+                        older = await self._provider.fetch(
+                            month_key(today, -BACKFILL_MONTHS),
+                            month_key(today, -HISTORY_MONTHS - 1),
+                        )
+                        fresh = {**older, **fresh}
+                    except ProviderError:
+                        pass
                 self._history.update(fresh)
                 self._last_success = dt_util.utcnow()
                 await self._store.async_save(

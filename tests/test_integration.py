@@ -103,16 +103,18 @@ async def test_inetz_flow_duplicate_and_invalid(hass):
         new=AsyncMock(return_value={previous: 11.2}),
     ):
         r = await hass.config_entries.flow.async_configure(
-            r["flow_id"], {"metering_location_id": ID, "volume_correction_factor": ""}
+            r["flow_id"],
+            {"metering_location_id": ID, "volume_correction_factor": "0.9"},
         )
         assert r["type"] == FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
         entry = r["result"]
         assert ID not in entry.unique_id
-        assert hass.states.get("sensor.test_inetz_conversion_factor").state == "unknown"
+        assert hass.states.get("sensor.test_inetz_conversion_factor").state == "10.08"
         d = await begin()
         d = await hass.config_entries.flow.async_configure(
-            d["flow_id"], {"metering_location_id": ID.lower()}
+            d["flow_id"],
+            {"metering_location_id": ID.lower(), "volume_correction_factor": "0.9"},
         )
         assert d["type"] == FlowResultType.ABORT
         assert d["reason"] == "already_configured"
@@ -131,7 +133,12 @@ async def test_initial_no_data_rejected_even_with_fallback(hass):
         new=AsyncMock(return_value={}),
     ):
         r = await hass.config_entries.flow.async_configure(
-            r["flow_id"], {"metering_location_id": ID, "fallback_calorific_value": "11"}
+            r["flow_id"],
+            {
+                "metering_location_id": ID,
+                "fallback_calorific_value": "11",
+                "volume_correction_factor": "0.9",
+            },
         )
         assert r["errors"] == {"base": "no_data"}
 
@@ -187,3 +194,17 @@ async def test_empty_cache_manual_fallback(hass):
         assert entry.runtime_data.data.status == "manual_fallback"
         assert hass.states.get("sensor.fallback_gas_calorific_value").state == "11.3"
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_correction_factor_required(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Required", "provider": "manual"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"manual_calorific_value": "11", "volume_correction_factor": ""},
+    )
+    assert result["errors"] == {"volume_correction_factor": "invalid_number"}

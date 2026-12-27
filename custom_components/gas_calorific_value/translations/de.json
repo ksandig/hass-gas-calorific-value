@@ -10,19 +10,22 @@
       },
       "inetz": {
         "title": "inetz konfigurieren",
-        "description": "Die Messlokations-ID wird ausschließlich zur Abfrage bei inetz verwendet. Monatsbrennwerte sind Orientierungswerte.",
+        "description": "Die Messlokations-ID wird ausschließlich zur Abfrage bei inetz verwendet. Monatsbrennwerte sind Orientierungswerte. Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
         "data": {
-          "volume_correction_factor": "Zustandszahl (optional)",
+          "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
-          "metering_location_id": "Messlokations-ID (33 Zeichen)"
+          "metering_location_id": "Messlokations-ID (33 Zeichen)",
+          "gas_meter": "Gaszähler (m³, optional)"
         }
       },
       "manual": {
         "title": "Manuelle Konfiguration",
         "data": {
-          "volume_correction_factor": "Zustandszahl (optional)",
-          "manual_calorific_value": "Brennwert (kWh/m³)"
-        }
+          "volume_correction_factor": "Zustandszahl",
+          "manual_calorific_value": "Brennwert (kWh/m³)",
+          "gas_meter": "Gaszähler (m³, optional)"
+        },
+        "description": "Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
       }
     },
     "error": {
@@ -40,10 +43,12 @@
       "init": {
         "title": "Berechnungsparameter",
         "data": {
-          "volume_correction_factor": "Zustandszahl (optional)",
+          "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
-          "manual_calorific_value": "Brennwert (kWh/m³)"
-        }
+          "manual_calorific_value": "Brennwert (kWh/m³)",
+          "gas_meter": "Gaszähler (m³, optional)"
+        },
+        "description": "Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
       }
     },
     "error": {
@@ -87,6 +92,9 @@
       },
       "conversion_factor": {
         "name": "Umrechnungsfaktor"
+      },
+      "energy_total": {
+        "name": "Gasenergie (kWh)"
       }
     }
   }
