@@ -1,19 +1,49 @@
-"""Adapter registry; the coordinator never depends on specific providers."""
+"""Registry of remote sources and their configuration metadata."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 from aiohttp import ClientSession
 
-from ..const import PROVIDER_INETZ
+from ..const import (
+    CONF_MALO,
+    CONF_MELO,
+    CONF_PROVIDER,
+    PROVIDER_INETZ,
+    PROVIDER_MITNETZ,
+)
+from ..models import normalize_malo, normalize_melo
 from . import Provider
 from .inetz import InetzProvider
+from .mitnetz import MitnetzProvider
 
-FACTORIES: dict[str, Callable[[ClientSession, str], Provider]] = {
-    PROVIDER_INETZ: InetzProvider,
+
+@dataclass(frozen=True)
+class ProviderSpec:
+    identifier_field: str
+    normalize: Callable[[str], str]
+    invalid_error: str
+    factory: Callable[[ClientSession, str], Provider]
+
+
+PROVIDERS = {
+    PROVIDER_INETZ: ProviderSpec(
+        CONF_MELO, normalize_melo, "invalid_identifier", InetzProvider
+    ),
+    PROVIDER_MITNETZ: ProviderSpec(
+        CONF_MALO, normalize_malo, "invalid_malo", MitnetzProvider
+    ),
 }
 
 
 def create_provider(
     provider_id: str, session: ClientSession, identifier: str
 ) -> Provider:
-    return FACTORIES[provider_id](session, identifier)
+    return PROVIDERS[provider_id].factory(session, identifier)
+
+
+def provider_from_entry(data: Mapping, session: ClientSession) -> Provider:
+    provider = data[CONF_PROVIDER]
+    return create_provider(
+        provider, session, data[PROVIDERS[provider].identifier_field]
+    )

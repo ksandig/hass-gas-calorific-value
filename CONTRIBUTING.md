@@ -1,0 +1,57 @@
+# Contributing a gas network operator
+
+GCV follows a source/adapter model similar to WCS. Contributors implement only
+the source-specific retrieval and normalization; Home Assistant configuration,
+daily updates, cache, energy calculations, statistics and sensors remain shared.
+
+## Provider contract
+
+1. Find the official public source and document its URL, identifier type,
+   publication period, units, historical reach, revisions and known limitations.
+   A network operator or metering operator may not publish usable granular data.
+2. Add a module in `custom_components/gas_calorific_value/providers/`.
+   Implement a constructor accepting an aiohttp session and a normalized
+   identifier, and `async fetch(start: str, end: str) -> dict[str, float]`.
+   Both month keys use inclusive YYYYMM; return only actual published values in
+   kWh/m³ for that period. Return an empty mapping for genuinely absent data;
+   raise sanitized `ProviderError` on connection, parsing or conflicting data
+   errors. Raise `UnknownIdentifier` for a missing identifier in a known mapping.
+   Never substitute a guessed district, average or fallback value.
+3. Register a `ProviderSpec` in `providers/registry.py` (identifier field,
+   normalization function, translation error key, factory). Existing identifier
+   formats can be reused; add new labels to the generic remote configuration
+   step and provider selector in strings.json and all translations as needed.
+   Inetz retains its original form for backwards compatibility.
+4. Add any necessary pinned runtime dependencies to manifest.json and test
+   dependencies. Use asynchronous HTTP, finite timeouts, limited response sizes,
+   allowlisted origins, and executor processing for blocking file parsers.
+   Do not scrape arbitrary URLs supplied by untrusted data.
+5. Add synthetic tests for mapping, units, range limits, missing/duplicate/
+   conflicting records, revised publications, HTTP failures and privacy.
+   Use actual public files only for local validation; commit neither whole
+   operator datasets nor real MaLo/MeLo values, customer bills or addresses.
+6. Document initial live PoC and an HA test-instance acceptance plan. CI must
+   not access real operator endpoints. No changes to the meter's recorder
+   statistics, no new releases, and no catalog submission without approval.
+
+The core owns estimates, historical reconciliation and the correction factor;
+a provider never writes recorder statistics. Keep existing provider IDs,
+configuration keys, device/entity IDs and statistic IDs stable.
+
+## Minimal implementation scaffold
+
+```python
+from . import ProviderError
+
+class ExampleProvider:
+    def __init__(self, session, identifier):
+        self._session = session
+        self._identifier = identifier
+
+    async def fetch(self, start: str, end: str) -> dict[str, float]:
+        # Retrieve and validate the official source here.
+        # Return published YYYYMM -> kWh/m³ only; never invented data.
+        raise ProviderError("Provider not implemented")
+```
+
+See the inetz JSON and MITNETZ GAS XLSX adapters for working patterns.

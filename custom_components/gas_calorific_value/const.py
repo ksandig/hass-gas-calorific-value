@@ -2,9 +2,11 @@
 
 DOMAIN = "gas_calorific_value"
 PROVIDER_INETZ = "inetz"
+PROVIDER_MITNETZ = "mitnetz_gas"
 PROVIDER_MANUAL = "manual"
 CONF_PROVIDER = "provider"
 CONF_MELO = "metering_location_id"
+CONF_MALO = "market_location_id"
 CONF_Z = "volume_correction_factor"
 CONF_FALLBACK = "fallback_calorific_value"
 CONF_MANUAL = "manual_calorific_value"

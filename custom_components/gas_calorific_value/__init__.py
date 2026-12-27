@@ -9,7 +9,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .const import (
     CONF_FALLBACK,
     CONF_MANUAL,
-    CONF_MELO,
     CONF_METER,
     CONF_PROVIDER,
     CONF_Z,
@@ -17,7 +16,7 @@ from .const import (
 )
 from .coordinator import GasCoordinator, cache_store
 from .energy import EnergyHistory
-from .providers.registry import create_provider
+from .providers.registry import provider_from_entry
 
 PLATFORMS = ["sensor"]
 
@@ -25,11 +24,7 @@ PLATFORMS = ["sensor"]
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     provider = None
     if entry.data[CONF_PROVIDER] != PROVIDER_MANUAL:
-        provider = create_provider(
-            entry.data[CONF_PROVIDER],
-            async_get_clientsession(hass),
-            entry.data[CONF_MELO],
-        )
+        provider = provider_from_entry(entry.data, async_get_clientsession(hass))
     coordinator = GasCoordinator(
         hass,
         entry,

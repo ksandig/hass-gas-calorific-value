@@ -296,3 +296,53 @@ async def test_new_entry_conversion_default_on(hass):
         {"manual_calorific_value": "11", "volume_correction_factor": "0.9"},
     )
     assert result["errors"] == {"gas_meter": "meter_required"}
+
+
+async def test_mitnetz_flow_setup_options_and_duplicate(hass):
+    previous = month_key(dt_util.now().date(), -1)
+    identifier = "00000000001"
+
+    async def begin():
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+        )
+        return await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"name": "MITNETZ test", "provider": "mitnetz_gas"}
+        )
+
+    result = await begin()
+    assert result["step_id"] == "remote"
+    params = {"volume_correction_factor": "0.9", "energy_conversion_enabled": False}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**params, "market_location_id": "invalid"}
+    )
+    assert result["errors"] == {"market_location_id": "invalid_malo"}
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**params, "market_location_id": identifier}
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.data == {
+            "provider": "mitnetz_gas",
+            "market_location_id": identifier,
+        }
+        assert identifier not in entry.unique_id
+        assert hass.states.get("sensor.mitnetz_test_conversion_factor").state == "10.35"
+        assert identifier not in str(
+            await async_get_config_entry_diagnostics(hass, entry)
+        )
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        fields = {str(k) for k in result["data_schema"].schema}
+        assert "fallback_calorific_value" in fields
+        assert "manual_calorific_value" not in fields
+        result = await begin()
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**params, "market_location_id": identifier}
+        )
+        assert result["reason"] == "already_configured"
+        assert await hass.config_entries.async_unload(entry.entry_id)

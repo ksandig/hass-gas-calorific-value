@@ -4,3 +4,4 @@ pytest-homeassistant-custom-component==0.13.269
 pycares<5
 
 ruff==0.14.10
+openpyxl==3.1.5

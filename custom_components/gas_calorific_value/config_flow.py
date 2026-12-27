@@ -22,7 +22,6 @@ from .const import (
     CONF_ENERGY_ENABLED,
     CONF_FALLBACK,
     CONF_MANUAL,
-    CONF_MELO,
     CONF_METER,
     CONF_PROVIDER,
     CONF_Z,
@@ -30,9 +29,9 @@ from .const import (
     PROVIDER_INETZ,
     PROVIDER_MANUAL,
 )
-from .models import calorific_value, correction_factor, month_key, normalize_melo
-from .providers import ProviderError
-from .providers.registry import FACTORIES, create_provider
+from .models import calorific_value, correction_factor, month_key
+from .providers import ProviderError, UnknownIdentifier
+from .providers.registry import PROVIDERS, create_provider
 
 NAME = "name"
 
@@ -48,7 +47,7 @@ def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
     fields: dict = {
         vol.Required(CONF_Z, default=str(previous.get(CONF_Z, ""))): str,
     }
-    if provider == PROVIDER_INETZ:
+    if provider != PROVIDER_MANUAL:
         fields[
             vol.Optional(CONF_FALLBACK, default=str(previous.get(CONF_FALLBACK, "")))
         ] = str
@@ -72,7 +71,7 @@ def _parse_options(values: dict, provider: str) -> tuple[dict, dict]:
     fields = [(CONF_Z, correction_factor, True)]
     fields.append(
         (
-            CONF_FALLBACK if provider == PROVIDER_INETZ else CONF_MANUAL,
+            CONF_FALLBACK if provider != PROVIDER_MANUAL else CONF_MANUAL,
             calorific_value,
             provider == PROVIDER_MANUAL,
         )
@@ -104,7 +103,9 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._name = user_input[NAME].strip() or "Gas Calorific Value"
             if self._provider == PROVIDER_INETZ:
                 return await self.async_step_inetz()
-            return await self.async_step_manual()
+            if self._provider == PROVIDER_MANUAL:
+                return await self.async_step_manual()
+            return await self.async_step_remote()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -112,7 +113,7 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(NAME, default="Gas Calorific Value"): str,
                     vol.Required(CONF_PROVIDER, default=PROVIDER_INETZ): SelectSelector(
                         SelectSelectorConfig(
-                            options=[*FACTORIES, PROVIDER_MANUAL],
+                            options=[*PROVIDERS, PROVIDER_MANUAL],
                             translation_key="provider",
                             mode=SelectSelectorMode.LIST,
                         )
@@ -122,41 +123,47 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_inetz(self, user_input=None):
+        # Keep the existing step and translation keys for inetz.
+        return await self._remote_form(PROVIDER_INETZ, "inetz", user_input)
+
+    async def async_step_remote(self, user_input=None):
+        return await self._remote_form(self._provider, "remote", user_input)
+
+    async def _remote_form(self, provider, step_id, user_input):
+        spec = PROVIDERS[provider]
+        field = spec.identifier_field
         errors = {}
         if user_input is not None:
-            options, errors = _parse_options(user_input, PROVIDER_INETZ)
+            options, errors = _parse_options(user_input, provider)
             try:
-                identifier = normalize_melo(user_input[CONF_MELO])
-            except ValueError:
-                errors[CONF_MELO] = "invalid_identifier"
+                identifier = spec.normalize(user_input[field])
+            except (ValueError, KeyError):
+                errors[field] = spec.invalid_error
             if not errors:
                 hashed = hashlib.sha256(identifier.encode()).hexdigest()
-                await self.async_set_unique_id(f"{PROVIDER_INETZ}:{hashed}")
+                await self.async_set_unique_id(f"{provider}:{hashed}")
                 self._abort_if_unique_id_configured()
                 today = dt_util.now().date()
                 try:
                     data = await create_provider(
-                        PROVIDER_INETZ, async_get_clientsession(self.hass), identifier
+                        provider, async_get_clientsession(self.hass), identifier
                     ).fetch(month_key(today, -3), month_key(today, -1))
                     if not data:
                         errors["base"] = "no_data"
+                except UnknownIdentifier:
+                    errors[field] = "unknown_identifier"
                 except ProviderError:
                     errors["base"] = "cannot_connect"
-                    # Even when a fallback is configured, require a successful
-                    # initial provider check to avoid storing an unverified ID.
                 if not errors:
                     return self.async_create_entry(
                         title=self._name,
-                        data={CONF_PROVIDER: PROVIDER_INETZ, CONF_MELO: identifier},
+                        data={CONF_PROVIDER: provider, field: identifier},
                         options=options,
                     )
         return self.async_show_form(
-            step_id="inetz",
+            step_id=step_id,
             data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_MELO): str,
-                    **_numeric_schema(PROVIDER_INETZ, user_input),
-                }
+                {vol.Required(field): str, **_numeric_schema(provider, user_input)}
             ),
             errors=errors,
         )

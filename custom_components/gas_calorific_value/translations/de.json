@@ -28,6 +28,18 @@
           "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
         },
         "description": "Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
+      },
+      "remote": {
+        "title": "Netzbetreiber konfigurieren",
+        "description": "Kennungen und Zustandszahl stehen auf der Gasabrechnung. Bei MITNETZ GAS wird die Marktlokation ausschließlich lokal in öffentlichen Zuordnungstabellen gesucht. Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
+        "data": {
+          "volume_correction_factor": "Zustandszahl",
+          "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
+          "metering_location_id": "Messlokations-ID (33 Zeichen)",
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen",
+          "market_location_id": "Marktlokations-ID (11 Ziffern)"
+        }
       }
     },
     "error": {
@@ -35,10 +47,12 @@
       "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
       "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
       "no_data": "Keine Monatswerte verfügbar.",
-      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren."
+      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren.",
+      "invalid_malo": "11 Ziffern erforderlich.",
+      "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden."
     },
     "abort": {
-      "already_configured": "Messlokation bereits konfiguriert."
+      "already_configured": "Lokation bereits konfiguriert."
     }
   },
   "options": {
@@ -67,7 +81,8 @@
     "provider": {
       "options": {
         "inetz": "inetz GmbH",
-        "manual": "Manuell"
+        "manual": "Manuell",
+        "mitnetz_gas": "MITNETZ GAS"
       }
     }
   },

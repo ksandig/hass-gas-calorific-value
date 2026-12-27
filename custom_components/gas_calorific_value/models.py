@@ -56,6 +56,13 @@ def normalize_melo(value: str) -> str:
     return value
 
 
+def normalize_malo(value: str) -> str:
+    """Preserve leading zeroes; check format, not a guessed checksum."""
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{11}", value.strip()):
+        raise ValueError("Invalid market location")
+    return value.strip()
+
+
 @dataclass(frozen=True)
 class Snapshot:
     """Current estimate basis; monthly values are orientation values."""

@@ -1,10 +1,10 @@
 # Gas Calorific Value (GCV)
 
-Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Erster Anbieter: inetz GmbH. Unabhängiges Projekt.
+Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Anbieter: inetz GmbH und MITNETZ GAS. Unabhängiges Projekt.
 
-**Entwicklungsstand P2 – noch kein Release, nicht produktiv installieren.**
+**Entwicklungsstand P3 – noch kein Release, nicht produktiv installieren.**
 
-Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
+Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz, MITNETZ GAS oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
 
 Die Integration fragt täglich die letzten zwölf abgeschlossenen Monate ab und hält veröffentlichte Werte lokal im Cache. Sie stellt Brennwert, Bezugsmonat, Datenstatus, letzte erfolgreiche Abfrage, Zustandszahl und Umrechnungsfaktor zur Verfügung. Ohne Zustandszahl bleiben die beiden zugehörigen Sensoren unbekannt. Die Bestandsentitäten bleiben unverändert. Bei aktiviertem Schalter „Gasverbrauch in kWh umrechnen“ ist ein vorhandener Gaszähler mit m³-Summenstatistik erforderlich. Ohne Umrechnung werden ausschließlich Brennwerte und Faktoren bereitgestellt.
 
@@ -25,3 +25,13 @@ Der neue Anzeigesensor Gasenergie hat das Attribut `statistic_id`. Im Energie-Da
 ### Nachgetragene Impulse und Zählerwechsel
 
 Positive Nachträge werden bei der nächsten Stundenstatistik als Verbrauch erfasst. Sie werden dem Zeitpunkt der Korrektur zugeordnet; wenn ein Impuls aus einem anderen Brennwertmonat stammt, kann der verwendete Faktor deshalb abweichen. Negative Summendifferenzen werden als Ausnahmefall gekennzeichnet und nicht als Verbrauch addiert. Ein bloßer Abgleich des absoluten Zählerstandes ist nicht dasselbe wie ein Verbrauchsnachtrag. Bei Zählerwechsel oder größerer Standskorrektur zuerst sicherstellen, dass Home Assistant bzw. die Quelle eine korrekte fortlaufende Summenstatistik liefert. GCV verwendet diese Summe und nicht den absoluten Zählerstand. Keine automatische Schätzung ungewöhnlicher Zählerstandssprünge oder nachträgliche Änderung der m³-Quelldaten.
+
+
+## P3 – MITNETZ GAS (Prototyp)
+
+MITNETZ GAS veröffentlicht [monatliche XLSX-Dateien und eine Zuordnungstabelle](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung).
+Auswahl im Konfigurationsdialog: **MITNETZ GAS**, 11-stellige Marktlokations-ID (MaLo, nicht MeLo), Zustandszahl und optional Ersatzwert/Gaszähler. Die MaLo bleibt lokal; nur öffentliche Dokumente werden heruntergeladen. Fehlende Zuordnungen oder Brennwerte werden nicht geraten. Die aktuelle Zuordnung wird erst ab ihrem ersten vollständigen Monat verwendet. Die monatsbezogene Umrechnung ist keine verbindliche Abrechnung.
+
+Der vollständige Live-Abruf und die HA-Abnahme stehen noch aus. Siehe [P3-Abnahme](P3-ACCEPTANCE.md) und [Entwicklerleitfaden](CONTRIBUTING.md) für weitere Anbieter.
+
+Alternative Karten mit Markdown und card-mod: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).

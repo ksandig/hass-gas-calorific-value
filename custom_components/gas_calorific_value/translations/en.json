@@ -28,6 +28,18 @@
           "energy_conversion_enabled": "Convert gas consumption to kWh"
         },
         "description": "When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour."
+      },
+      "remote": {
+        "title": "Configure network operator",
+        "description": "Find the identifier and correction factor on your gas bill. For MITNETZ GAS, the market location is looked up locally in public mapping files. When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
+        "data": {
+          "volume_correction_factor": "Volume correction factor",
+          "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
+          "metering_location_id": "Metering location ID (33 characters)",
+          "gas_meter": "Gas meter (m³, required when converting)",
+          "energy_conversion_enabled": "Convert gas consumption to kWh",
+          "market_location_id": "Market location ID (11 digits)"
+        }
       }
     },
     "error": {
@@ -35,10 +47,12 @@
       "invalid_identifier": "33 characters starting with DE required.",
       "cannot_connect": "Could not retrieve data from the network operator.",
       "no_data": "No monthly values available.",
-      "meter_required": "Select a gas meter or disable energy conversion."
+      "meter_required": "Select a gas meter or disable energy conversion.",
+      "invalid_malo": "11 digits required.",
+      "unknown_identifier": "Identifier not found in the published mapping."
     },
     "abort": {
-      "already_configured": "Metering location already configured."
+      "already_configured": "Location already configured."
     }
   },
   "options": {
@@ -67,7 +81,8 @@
     "provider": {
       "options": {
         "inetz": "inetz GmbH",
-        "manual": "Manual"
+        "manual": "Manual",
+        "mitnetz_gas": "MITNETZ GAS"
       }
     }
   },

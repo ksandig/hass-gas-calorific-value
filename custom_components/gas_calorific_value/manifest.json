@@ -9,8 +9,10 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/ksandig/hass-gas-calorific-value/issues",
-  "requirements": [],
-  "version": "0.2.2",
+  "requirements": [
+    "openpyxl==3.1.5"
+  ],
+  "version": "0.3.0",
   "after_dependencies": [
     "recorder"
   ]

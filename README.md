@@ -1,12 +1,12 @@
 # Gas Calorific Value (GCV)
 
-Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. First provider: inetz (Germany). This is an independent project, not affiliated with any network operator or Home Assistant.
+Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. Providers: inetz and MITNETZ GAS (Germany). This is an independent project, not affiliated with any network operator or Home Assistant.
 
-**Development status: P2 prototype. No release yet. Do not install on production until tested.**
+**Development status: P3 prototype. No release yet. Do not install on production until tested.**
 
 ## Features (P1 + P2)
 
-- UI setup: inetz or manual value, required volume correction factor, optional fallback value.
+- UI setup: inetz, MITNETZ GAS or manual value, required volume correction factor, optional fallback value.
 - Daily retrieval of the preceding 12 completed months, local persistent cache, protection against missing/invalid responses. No authentication or extra service account.
 - Separate sensors: latest calorific value (kWh/m³), month, data status, last successful retrieval, correction factor and effective conversion factor (kWh/m³). Existing P1 entries without a correction factor show unknown until configured.
 - Several independent entries, DE/EN translations, no changes to existing meters. Optional hourly gas energy conversion and backfill from an existing m³ recorder statistic; independent external kWh statistics.
@@ -30,7 +30,7 @@ python -m pip install -r requirements-test.txt
 python -m pytest -q
 ```
 
-Tests use synthetic data; CI never calls actual inetz endpoints. See [PROJECT.md](PROJECT.md) for the initial project plan. Additional providers will be handled in a separate phase.
+Tests use synthetic data; CI never calls actual inetz endpoints. See [PROJECT.md](PROJECT.md) for the initial project plan. See [CONTRIBUTING.md](CONTRIBUTING.md) for the provider interface and contribution scaffold.
 
 ## P2 – Energy conversion (experimental)
 
@@ -43,3 +43,12 @@ The source meter and its statistics are read only. The local sample ledger and e
 ### Meter corrections and replacement
 
 Positive pulse corrections are included at the next hourly calculation using their recorded time (not the unknown original pulse time). A correction across a month boundary may therefore use a different calorific value. Negative source sum deltas are marked incomplete, not added as consumption. For meter replacement or absolute reading synchronization, first ensure the input's cumulative recorder sum represents actual consumption; GCV reads that sum, not the physical counter state. No automatic rewriting of the source statistics or guessing of the intent behind jumps.
+
+
+## P3 – MITNETZ GAS (prototype)
+
+Choose **MITNETZ GAS**, enter the eleven-digit market location ID (MaLo, not MeLo), correction factor and optional fallback/meter. The [official publication page](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) links monthly XLSX files and the mapping table. The MaLo remains local; only public documents are downloaded. Missing districts or months are not guessed. The current mapping is used only from its first full month. Monthly conversion is not a supplier billing calculation.
+
+Full live retrieval and HA acceptance are pending; see [P3 acceptance](P3-ACCEPTANCE.md). Contributors can add adapters using [the provider scaffold](CONTRIBUTING.md).
+
+Alternative Markdown/card-mod dashboard cards: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).

@@ -1,0 +1,142 @@
+"""Synthetic XLSX/HTML fixtures: no real location IDs or network traffic."""
+
+from datetime import datetime
+from io import BytesIO
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from openpyxl import Workbook
+
+from custom_components.gas_calorific_value.models import normalize_malo
+from custom_components.gas_calorific_value.providers import (
+    ProviderError,
+    UnknownIdentifier,
+)
+from custom_components.gas_calorific_value.providers.mitnetz import (
+    URL,
+    MitnetzProvider,
+    discover_links,
+    parse_mapping,
+    parse_month,
+)
+
+ID = "00000000001"
+DISTRICT = "XX000001"
+MAP = "/Media/2024-07-22_zusammenstellung_marktlokation-mit-brennwertbezirk_ab18-06-2024.xlsx"
+OCT = "/Media/2026-10_brennwerte.xlsx"
+NOV = "/Media/2026-11-brennwerte.xlsx"
+HTML = f'<a href="{MAP}">Zuordnung Marktlokation zu Brennwertbezirk ab 18.06.2024</a><a href="{OCT}">Abrechnungsbrennwerte 10/2026</a><a href="{NOV}">Abrechnungsbrennwerte 11/2026</a>'
+
+
+def workbook(sheet, rows):
+    book = Workbook()
+    book.active.title = sheet
+    for row in rows:
+        book.active.append(row)
+    data = BytesIO()
+    book.save(data)
+    book.close()
+    return data.getvalue()
+
+
+def mapping(*rows):
+    return workbook("Ergebnis", [("Marktlokation", "Brennwertbezirk"), *rows])
+
+
+def monthly(month=10, *rows):
+    return workbook(
+        "RLM",
+        [
+            ("Brennwertbezirk", "Monat", "Brennwert [kWh/m³]"),
+            *((key, datetime(2026, month, 1, 6), value) for key, value in rows),
+        ],
+    )
+
+
+def test_links():
+    mapping_url, first, months = discover_links(HTML)
+    assert mapping_url.endswith(MAP)
+    assert first == "202407"
+    assert months["202610"].endswith(OCT)
+    assert months["202611"].endswith(NOV)
+    assert len(months) == 2
+
+
+def test_label_based_discovery():
+    _, _, months = discover_links(
+        HTML + '<a href="/new/file.xlsx"><span>Abrechnungsbrennwerte</span> 12/2026</a>'
+    )
+    assert months["202612"].endswith("/new/file.xlsx")
+
+
+def test_reject_cross_origin_and_ambiguous():
+    with pytest.raises(ProviderError):
+        discover_links(HTML.replace(MAP, "https://evil.invalid" + MAP))
+    with pytest.raises(ProviderError):
+        discover_links(HTML + '<a href="/other/2026-10-brennwerte.xlsx">Other</a>')
+    with pytest.raises(ProviderError):
+        discover_links(HTML.replace("10/2026", "11/2026"))
+
+
+@pytest.mark.parametrize(
+    "bad", ["", "１２３４５６７８９０１", "123", "DE" + "0" * 31, 123]
+)
+def test_bad_malo(bad):
+    with pytest.raises(ValueError):
+        normalize_malo(bad)
+
+
+def test_mapping_duplicates_missing_and_conflicts():
+    assert normalize_malo(" " + ID + " ") == ID
+    assert parse_mapping(mapping((ID, DISTRICT), (ID, DISTRICT)), ID) == DISTRICT
+    with pytest.raises(UnknownIdentifier) as err:
+        parse_mapping(mapping(("00000000002", DISTRICT)), ID)
+    assert ID not in str(err.value)
+    with pytest.raises(ProviderError):
+        parse_mapping(mapping((ID, DISTRICT), (ID, "XX000002")), ID)
+    with pytest.raises(ProviderError):
+        parse_mapping(b"invalid", ID)
+
+
+def test_month_validation():
+    assert parse_month(monthly(10, (DISTRICT, 11.63)), DISTRICT, "202610") == 11.63
+    assert parse_month(monthly(10, ("XX000002", 11.63)), DISTRICT, "202610") is None
+    with pytest.raises(ProviderError):
+        parse_month(monthly(11, (DISTRICT, 11.63)), DISTRICT, "202610")
+    with pytest.raises(ProviderError):
+        parse_month(
+            monthly(10, (DISTRICT, 11.63), (DISTRICT, 11.1)), DISTRICT, "202610"
+        )
+    with pytest.raises(ProviderError):
+        parse_month(monthly(10, (DISTRICT, 1000)), DISTRICT, "202610")
+
+
+async def test_fetch_ranges_and_local_lookup():
+    provider = MitnetzProvider(MagicMock(), ID)
+
+    async def download(url):
+        assert ID not in url
+        if url == URL:
+            return HTML.encode()
+        if url.endswith(MAP):
+            return mapping((ID, DISTRICT))
+        if url.endswith(NOV):
+            return monthly(11, (DISTRICT, 11.577))
+        if url.endswith(OCT):
+            return monthly(10, (DISTRICT, 11.63))
+        raise AssertionError("Unexpected download")
+
+    provider._download = AsyncMock(side_effect=download)
+    assert await provider.fetch("202611", "202612") == {"202611": 11.577}
+    assert await provider.fetch("202407", "202610") == {"202610": 11.63}
+    assert provider._download.await_count == 4
+
+
+async def test_http_failure_is_redacted():
+    session = MagicMock()
+    session.get.return_value.__aenter__ = AsyncMock(return_value=MagicMock(status=503))
+    session.get.return_value.__aexit__ = AsyncMock(return_value=False)
+    with pytest.raises(ProviderError) as err:
+        await MitnetzProvider(session, ID).fetch("202610", "202611")
+    assert ID not in str(err.value)
+    assert session.get.call_args.kwargs["allow_redirects"] is False
