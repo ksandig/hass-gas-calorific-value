@@ -109,7 +109,7 @@ async def test_real_recorder_import_reload_and_source_preserved(
     await recorder_mock.async_block_till_done()
     energy = entry.runtime_data.energy
     assert energy.status == "ready"
-    assert energy.total == 18
+    assert energy.total == 18, (energy.status, energy.error_stage, energy.error_type)
     target = energy.target
 
     async def read():
@@ -192,7 +192,7 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
         await hass.async_block_till_done()
     await recorder_mock.async_block_till_done()
     energy = entry.runtime_data.energy
-    assert energy.total == 18
+    assert energy.total == 18, (energy.status, energy.error_stage, energy.error_type)
     with patch(path, new=AsyncMock(side_effect=[{month: 12}, {}])):
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
@@ -210,4 +210,69 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
     )
     assert [row["sum"] for row in result[meter]] == [50, 51, 52]
     assert [row["sum"] for row in result[energy.target]] == [0, 10.8, 21.6]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_positive_manual_impulses():
+    start = int(datetime(2026, 12, 27, 18, tzinfo=UTC).timestamp())
+    volumes = {start: 80.82, start + 3600: 80.92, start + 7200: 81.92}
+    snapshot = Snapshot(11.573, "202611", "provisional", None, {"202611": 11.573})
+    totals, counts = convert(volumes, [(start, 0.9401, None)], snapshot, UTC)
+    assert totals[start + 3600] == 1.08797773
+    assert totals[start + 7200] == 11.96775503
+    assert counts["negative_deltas"] == 0
+
+
+async def test_source_reset_uses_recorder_sum_not_meter_state(recorder_mock, hass):
+    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    start = end - timedelta(hours=4)
+    meter = "sensor.replaced_meter"
+    metadata = {
+        "statistic_id": meter,
+        "source": "recorder",
+        "name": None,
+        "unit_of_measurement": "m³",
+        "has_sum": True,
+        "mean_type": StatisticMeanType.NONE,
+    }
+    source_rows = [(100, 50), (100.1, 50.1), (0.02, 50.12)]
+    async_import_statistics(
+        hass,
+        metadata,
+        [
+            {"start": start + timedelta(hours=i), "state": state, "sum": total}
+            for i, (state, total) in enumerate(source_rows)
+        ],
+    )
+    await recorder_mock.async_block_till_done()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Replacement",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 0.9401,
+            "manual_calorific_value": 11.573,
+            "gas_meter": meter,
+            "energy_conversion_enabled": True,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await recorder_mock.async_block_till_done()
+    energy = entry.runtime_data.energy
+    assert energy.status == "ready", (energy.error_stage, energy.error_type)
+    assert energy.total == 1.30557328
+    rows = await recorder_mock.async_add_executor_job(
+        statistics_during_period,
+        hass,
+        start,
+        end,
+        {meter, energy.target},
+        "hour",
+        None,
+        {"state", "sum"},
+    )
+    assert [(row["state"], row["sum"]) for row in rows[meter]] == source_rows
+    assert [row["sum"] for row in rows[energy.target]] == [0, 1.08797773, 1.30557328]
     assert await hass.config_entries.async_unload(entry.entry_id)

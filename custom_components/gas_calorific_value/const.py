@@ -11,4 +11,5 @@ CONF_MANUAL = "manual_calorific_value"
 UNIT_CALORIFIC = "kWh/m³"
 HISTORY_MONTHS = 12
 CONF_METER = "gas_meter"
+CONF_ENERGY_ENABLED = "energy_conversion_enabled"
 BACKFILL_MONTHS = 24

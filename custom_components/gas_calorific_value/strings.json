@@ -10,12 +10,13 @@
       },
       "inetz": {
         "title": "Configure inetz",
-        "description": "The metering location ID is sent to inetz only to retrieve data. Monthly calorific values are indicative. Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
+        "description": "The metering location ID is sent to inetz only to retrieve data. Monthly calorific values are indicative. When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
         "data": {
           "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
           "metering_location_id": "Metering location ID (33 characters)",
-          "gas_meter": "Gas meter (m³, optional)"
+          "gas_meter": "Gas meter (m³, required when converting)",
+          "energy_conversion_enabled": "Convert gas consumption to kWh"
         }
       },
       "manual": {
@@ -23,16 +24,18 @@
         "data": {
           "volume_correction_factor": "Volume correction factor",
           "manual_calorific_value": "Calorific value (kWh/m³)",
-          "gas_meter": "Gas meter (m³, optional)"
+          "gas_meter": "Gas meter (m³, required when converting)",
+          "energy_conversion_enabled": "Convert gas consumption to kWh"
         },
-        "description": "Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour."
+        "description": "When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour."
       }
     },
     "error": {
       "invalid_number": "Invalid numeric value.",
       "invalid_identifier": "33 characters starting with DE required.",
       "cannot_connect": "Could not retrieve data from the network operator.",
-      "no_data": "No monthly values available."
+      "no_data": "No monthly values available.",
+      "meter_required": "Select a gas meter or disable energy conversion."
     },
     "abort": {
       "already_configured": "Metering location already configured."
@@ -46,16 +49,18 @@
           "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
           "manual_calorific_value": "Calorific value (kWh/m³)",
-          "gas_meter": "Gas meter (m³, optional)"
+          "gas_meter": "Gas meter (m³, required when converting)",
+          "energy_conversion_enabled": "Convert gas consumption to kWh"
         },
-        "description": "Optional: select a gas meter with sum statistics for a separate kWh statistic. The initial correction factor applies to history; subsequent changes apply from the next full hour."
+        "description": "When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour."
       }
     },
     "error": {
       "invalid_number": "Invalid numeric value.",
       "invalid_identifier": "33 characters starting with DE required.",
       "cannot_connect": "Could not retrieve data from the network operator.",
-      "no_data": "No monthly values available."
+      "no_data": "No monthly values available.",
+      "meter_required": "Select a gas meter or disable energy conversion."
     }
   },
   "selector": {

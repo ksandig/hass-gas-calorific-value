@@ -9,6 +9,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     SelectSelector,
@@ -18,6 +19,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ENERGY_ENABLED,
     CONF_FALLBACK,
     CONF_MANUAL,
     CONF_MELO,
@@ -36,6 +38,12 @@ NAME = "name"
 
 
 def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
+    # Existing entries without a meter remain factor-only; new entries opt in.
+    enabled = (
+        True
+        if previous is None
+        else previous.get(CONF_ENERGY_ENABLED, bool(previous.get(CONF_METER)))
+    )
     previous = previous or {}
     fields: dict = {
         vol.Required(CONF_Z, default=str(previous.get(CONF_Z, ""))): str,
@@ -48,6 +56,7 @@ def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
         fields[
             vol.Required(CONF_MANUAL, default=str(previous.get(CONF_MANUAL, "")))
         ] = str
+    fields[vol.Required(CONF_ENERGY_ENABLED, default=enabled)] = BooleanSelector()
     fields[
         vol.Optional(
             CONF_METER,
@@ -76,8 +85,13 @@ def _parse_options(values: dict, provider: str) -> tuple[dict, dict]:
             result[key] = validator(value)
         except ValueError:
             errors[key] = "invalid_number"
-    if values.get(CONF_METER):
-        result[CONF_METER] = values[CONF_METER]
+    enabled = values.get(CONF_ENERGY_ENABLED, True)
+    result[CONF_ENERGY_ENABLED] = enabled
+    if enabled:
+        if values.get(CONF_METER):
+            result[CONF_METER] = values[CONF_METER]
+        else:
+            errors[CONF_METER] = "meter_required"
     return result, errors
 
 

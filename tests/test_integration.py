@@ -26,7 +26,11 @@ async def test_manual_config_and_options(hass):
     assert r["step_id"] == "manual"
     r = await hass.config_entries.flow.async_configure(
         r["flow_id"],
-        {"manual_calorific_value": "11,5", "volume_correction_factor": "0,9"},
+        {
+            "manual_calorific_value": "11,5",
+            "volume_correction_factor": "0,9",
+            "energy_conversion_enabled": False,
+        },
     )
     assert r["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -36,7 +40,11 @@ async def test_manual_config_and_options(hass):
     r = await hass.config_entries.options.async_init(entry.entry_id)
     r = await hass.config_entries.options.async_configure(
         r["flow_id"],
-        {"manual_calorific_value": "12", "volume_correction_factor": "0.9"},
+        {
+            "manual_calorific_value": "12",
+            "volume_correction_factor": "0.9",
+            "energy_conversion_enabled": False,
+        },
     )
     assert r["type"] == FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -92,7 +100,11 @@ async def test_inetz_flow_duplicate_and_invalid(hass):
     r = await begin()
     r = await hass.config_entries.flow.async_configure(
         r["flow_id"],
-        {"metering_location_id": "DEbad", "volume_correction_factor": "nan"},
+        {
+            "metering_location_id": "DEbad",
+            "volume_correction_factor": "nan",
+            "energy_conversion_enabled": False,
+        },
     )
     assert r["errors"] == {
         "volume_correction_factor": "invalid_number",
@@ -104,7 +116,11 @@ async def test_inetz_flow_duplicate_and_invalid(hass):
     ):
         r = await hass.config_entries.flow.async_configure(
             r["flow_id"],
-            {"metering_location_id": ID, "volume_correction_factor": "0.9"},
+            {
+                "metering_location_id": ID,
+                "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
+            },
         )
         assert r["type"] == FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
@@ -114,7 +130,11 @@ async def test_inetz_flow_duplicate_and_invalid(hass):
         d = await begin()
         d = await hass.config_entries.flow.async_configure(
             d["flow_id"],
-            {"metering_location_id": ID.lower(), "volume_correction_factor": "0.9"},
+            {
+                "metering_location_id": ID.lower(),
+                "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
+            },
         )
         assert d["type"] == FlowResultType.ABORT
         assert d["reason"] == "already_configured"
@@ -138,6 +158,7 @@ async def test_initial_no_data_rejected_even_with_fallback(hass):
                 "metering_location_id": ID,
                 "fallback_calorific_value": "11",
                 "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
             },
         )
         assert r["errors"] == {"base": "no_data"}
@@ -205,6 +226,73 @@ async def test_correction_factor_required(hass):
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"manual_calorific_value": "11", "volume_correction_factor": ""},
+        {
+            "manual_calorific_value": "11",
+            "volume_correction_factor": "",
+            "energy_conversion_enabled": False,
+        },
     )
     assert result["errors"] == {"volume_correction_factor": "invalid_number"}
+
+
+async def test_conversion_requires_meter_and_legacy_options_preserved(
+    recorder_mock, hass
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Legacy",
+        data={"provider": "manual"},
+        options={
+            "manual_calorific_value": 11.573,
+            "volume_correction_factor": 0.9401,
+            "gas_meter": "sensor.test_gas",
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    original = entry.runtime_data.energy.target
+    params = {"manual_calorific_value": "11.573", "volume_correction_factor": "0.9401"}
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    fields = {str(k): k for k in result["data_schema"].schema}
+    assert fields["energy_conversion_enabled"].default() is True
+    assert fields["gas_meter"].description["suggested_value"] == "sensor.test_gas"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**params, "energy_conversion_enabled": True}
+    )
+    assert result["errors"] == {"gas_meter": "meter_required"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {**params, "energy_conversion_enabled": False, "gas_meter": "sensor.test_gas"},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.energy is None
+    assert "gas_meter" not in entry.options
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    fields = {str(k): k for k in result["data_schema"].schema}
+    assert fields["energy_conversion_enabled"].default() is False
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {**params, "energy_conversion_enabled": True, "gas_meter": "sensor.test_gas"},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.runtime_data.energy.target == original
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_new_entry_conversion_default_on(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "New", "provider": "manual"}
+    )
+    fields = {str(k): k for k in result["data_schema"].schema}
+    assert fields["energy_conversion_enabled"].default() is True
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"manual_calorific_value": "11", "volume_correction_factor": "0.9"},
+    )
+    assert result["errors"] == {"gas_meter": "meter_required"}

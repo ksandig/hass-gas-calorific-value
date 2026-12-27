@@ -10,12 +10,13 @@
       },
       "inetz": {
         "title": "inetz konfigurieren",
-        "description": "Die Messlokations-ID wird ausschließlich zur Abfrage bei inetz verwendet. Monatsbrennwerte sind Orientierungswerte. Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
+        "description": "Die Messlokations-ID wird ausschließlich zur Abfrage bei inetz verwendet. Monatsbrennwerte sind Orientierungswerte. Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
         "data": {
           "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
           "metering_location_id": "Messlokations-ID (33 Zeichen)",
-          "gas_meter": "Gaszähler (m³, optional)"
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
         }
       },
       "manual": {
@@ -23,16 +24,18 @@
         "data": {
           "volume_correction_factor": "Zustandszahl",
           "manual_calorific_value": "Brennwert (kWh/m³)",
-          "gas_meter": "Gaszähler (m³, optional)"
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
         },
-        "description": "Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
+        "description": "Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
       }
     },
     "error": {
       "invalid_number": "Ungültiger Zahlenwert.",
       "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
       "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
-      "no_data": "Keine Monatswerte verfügbar."
+      "no_data": "Keine Monatswerte verfügbar.",
+      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren."
     },
     "abort": {
       "already_configured": "Messlokation bereits konfiguriert."
@@ -46,16 +49,18 @@
           "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
           "manual_calorific_value": "Brennwert (kWh/m³)",
-          "gas_meter": "Gaszähler (m³, optional)"
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
         },
-        "description": "Optional: Gaszähler mit Summenstatistik auswählen, um eine eigene kWh-Statistik zu erzeugen. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
+        "description": "Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
       }
     },
     "error": {
       "invalid_number": "Ungültiger Zahlenwert.",
       "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
       "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
-      "no_data": "Keine Monatswerte verfügbar."
+      "no_data": "Keine Monatswerte verfügbar.",
+      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren."
     }
   },
   "selector": {
