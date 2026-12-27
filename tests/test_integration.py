@@ -427,6 +427,8 @@ async def test_tariff_options_lifecycle_and_preserves_calculation(hass):
     assert hass.states.get("sensor.tariff_only_next_price").state == "0.2"
     assert hass.states.get("sensor.tariff_only_next_price_change").state == "2099-01-01"
     result = await open_menu("tariff_edit")
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert fields["tariff"].config["mode"] == "dropdown"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"tariff": "0"}
     )
@@ -460,6 +462,8 @@ async def test_tariff_options_lifecycle_and_preserves_calculation(hass):
     await hass.async_block_till_done()
     assert len(entry.options["tariffs"]) == 2
     result = await open_menu("tariff_delete")
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert fields["tariff"].config["mode"] == "dropdown"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"tariff": "0"}
     )
@@ -512,3 +516,97 @@ async def test_tariff_price_switch_at_local_midnight(hass, freezer):
     assert hass.states.get("sensor.midnight_current_price").state == "0.2"
     assert hass.states.get("sensor.midnight_next_price_change").state == "unknown"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_partial_history_diagnostics_and_retry(hass, recorder_mock):
+    from custom_components.gas_calorific_value.providers import MonthlyValues
+
+    now = dt_util.now().date()
+    recent = MonthlyValues()
+    recent.update({month_key(now, -1): 11.5, month_key(now, -2): 11.4})
+    older = MonthlyValues()
+    older[month_key(now, -13)] = 11.3
+    missing = month_key(now, -14)
+    older.failed_months[missing] = "invalid_workbook"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Partial history",
+        data={"provider": "mitnetz_gas", "market_location_id": "00000000001"},
+        options={"gas_meter": "sensor.test_gas", "volume_correction_factor": 0.9},
+    )
+    entry.add_to_hass(hass)
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(side_effect=[recent, older]),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    assert coordinator.data.history == {**recent, **older}
+    assert coordinator.data.status == "provisional"
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["failed_months"] == [missing]
+    assert diag["month_failure_reasons"] == {missing: "invalid_workbook"}
+    assert missing in diag["missing_months"]
+    assert diag["failed_ranges"] == []
+    assert diag["cached_month_count"] == 3
+
+    repaired = MonthlyValues()
+    repaired[missing] = 11.2
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(side_effect=[recent, repaired]),
+    ):
+        await coordinator.async_refresh()
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["failed_months"] == []
+    assert missing not in diag["missing_months"]
+    assert coordinator.data.history == {**recent, **older, **repaired}
+    # A range-wide connection failure must not discard old cached values.
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(side_effect=[ProviderError("fail"), repaired]),
+    ):
+        await coordinator.async_refresh()
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["failed_ranges"] == [
+        {"from": month_key(now, -12), "to": month_key(now, -1)}
+    ]
+    assert coordinator.data.status == "cached"
+    assert coordinator.data.history == {**recent, **older, **repaired}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_provider_selector_dropdown(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert fields["provider"].config["mode"] == "dropdown"
+    assert fields["provider"].config["custom_value"] is False
+
+
+async def test_mitnetz_all_individual_months_failed_during_setup(hass):
+    from custom_components.gas_calorific_value.providers import MonthlyValues
+
+    values = MonthlyValues()
+    values.failed_months[month_key(dt_util.now().date(), -1)] = "invalid_workbook"
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "MITNETZ", "provider": "mitnetz_gas"}
+    )
+    with patch(
+        "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
+        new=AsyncMock(return_value=values),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                "market_location_id": "00000000001",
+                "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
+            },
+        )
+    assert result["errors"] == {"base": "cannot_connect"}

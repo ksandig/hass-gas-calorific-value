@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import BACKFILL_MONTHS, CONF_METER, DOMAIN, HISTORY_MONTHS
 from .models import Snapshot, calorific_value, month_key, select_snapshot, valid_month
-from .providers import Provider, ProviderError
+from .providers import MonthlyValues, Provider, ProviderError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +46,9 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
         self._store = cache_store(hass, entry.entry_id)
         self._history: dict[str, float] = {}
         self._last_success: datetime | None = None
+        self.failed_months: dict[str, str] = {}
+        self.failed_ranges: list[tuple[str, str]] = []
+        self.missing_months: set[str] = set()
 
     async def _async_setup(self) -> None:
         raw = await self._store.async_load()
@@ -74,39 +77,51 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
             if self._manual is None:
                 raise UpdateFailed("Manual value not configured")
             return Snapshot(self._manual, None, "manual", None, {})
-        failed = False
-        try:
-            fresh = await self._provider.fetch(
-                month_key(today, -HISTORY_MONTHS), month_key(today, -1)
-            )
-            if fresh:
-                if self._extended_history:
-                    try:
-                        older = await self._provider.fetch(
-                            month_key(today, -BACKFILL_MONTHS),
-                            month_key(today, -HISTORY_MONTHS - 1),
-                        )
-                        fresh = {**older, **fresh}
-                    except ProviderError:
-                        pass
-                self._history.update(fresh)
-                self._last_success = dt_util.utcnow()
-                await self._store.async_save(
-                    {
-                        "history": self._history,
-                        "last_success": self._last_success.isoformat(),
-                    }
+        self.failed_months.clear()
+        self.failed_ranges.clear()
+        months = BACKFILL_MONTHS if self._extended_history else HISTORY_MONTHS
+        ranges = [(month_key(today, -HISTORY_MONTHS), month_key(today, -1))]
+        if self._extended_history:
+            ranges.append(
+                (
+                    month_key(today, -BACKFILL_MONTHS),
+                    month_key(today, -HISTORY_MONTHS - 1),
                 )
-            else:
-                failed = True
-        except ProviderError:
-            # Never include the raw exception, request or response in logs.
-            failed = True
+            )
+        fresh: dict[str, float] = {}
+        recent_failed = False
+        for index, (start, end) in enumerate(ranges):
+            try:
+                values = await self._provider.fetch(start, end)
+            except ProviderError:
+                # A catalog/range failure is not proof that each month is bad.
+                # Never expose raw exceptions, URLs or response bodies.
+                self.failed_ranges.append((start, end))
+                if index == 0:
+                    recent_failed = True
+                continue
+            if isinstance(values, MonthlyValues):
+                self.failed_months.update(values.failed_months)
+            if index == 0:
+                recent_failed = not values or end in self.failed_months
+            fresh.update(values)
+        if fresh:
+            self._history.update(fresh)
+            self._last_success = dt_util.utcnow()
+            await self._store.async_save(
+                {
+                    "history": self._history,
+                    "last_success": self._last_success.isoformat(),
+                }
+            )
+        self.missing_months = {
+            month_key(today, offset) for offset in range(-months, 0)
+        } - self._history.keys()
         snapshot = select_snapshot(
             self._history,
             today,
             self._last_success,
-            failed=failed,
+            failed=recent_failed,
             fallback=self._fallback,
         )
         if snapshot is None:

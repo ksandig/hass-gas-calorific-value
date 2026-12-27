@@ -168,3 +168,68 @@ async def test_http_failure_is_redacted():
         await MitnetzProvider(session, ID).fetch("202610", "202611")
     assert ID not in str(err.value)
     assert session.get.call_args.kwargs["allow_redirects"] is False
+
+
+def test_month_with_styled_empty_extra_column():
+    # Real 02/2025 format: formatting in col D extends the worksheet
+    # dimensions even though every value in D is empty.
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "RLM"
+    sheet.append(("Brennwertbezirk", "Monat", "Brennwert [kWh/m³]"))
+    sheet.append((DISTRICT, datetime(2025, 2, 1, 6), 11.5))
+    sheet["D1"].number_format = "0.00"
+    sheet["D2"].number_format = "0.00"
+    data = BytesIO()
+    book.save(data)
+    book.close()
+    assert parse_month(data.getvalue(), DISTRICT, "202502") == 11.5
+
+
+@pytest.mark.parametrize("heading, extra", [("Unexpected", None), (None, 42)])
+def test_month_rejects_nonempty_extra_column(heading, extra):
+    data = workbook(
+        "RLM",
+        [
+            ("Brennwertbezirk", "Monat", "Brennwert [kWh/m³]", heading),
+            (DISTRICT, datetime(2025, 2, 1, 6), 11.5, extra),
+        ],
+    )
+    with pytest.raises(ProviderError):
+        parse_month(data, DISTRICT, "202502")
+
+
+@pytest.mark.parametrize("failure", ["invalid workbook", "HTTP failure"])
+async def test_isolated_month_failure_and_retry(failure):
+    sep = "/Media/2026-09.xlsx"
+    html = HTML + f'<a href="{sep}">Abrechnungsbrennwerte 09/2026</a>'
+    provider = MitnetzProvider(MagicMock(), ID)
+    broken = True
+
+    async def download(url):
+        if url == URL:
+            return html.encode()
+        if url.endswith(MAP):
+            return mapping((ID, DISTRICT))
+        if url.endswith(NOV):
+            return monthly(11, (DISTRICT, 11.577))
+        if url.endswith(OCT):
+            if broken:
+                if failure == "HTTP failure":
+                    raise ProviderError("Provider HTTP 503")
+                return b"invalid"
+            return monthly(10, (DISTRICT, 11.63))
+        if url.endswith(sep):
+            return monthly(9, (DISTRICT, 11.5))
+        raise AssertionError("Unexpected download")
+
+    provider._download = AsyncMock(side_effect=download)
+    values = await provider.fetch("202609", "202611")
+    assert values == {"202609": 11.5, "202611": 11.577}
+    assert values.failed_months == {
+        "202610": "download_failed" if failure == "HTTP failure" else "invalid_workbook"
+    }
+    broken = False
+    values = await provider.fetch("202609", "202611")
+    assert values == {"202609": 11.5, "202610": 11.63, "202611": 11.577}
+    assert not values.failed_months

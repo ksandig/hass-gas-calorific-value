@@ -33,7 +33,7 @@ from .const import (
     PROVIDER_MANUAL,
 )
 from .models import calorific_value, correction_factor, month_key
-from .providers import ProviderError, UnknownIdentifier
+from .providers import MonthlyValues, ProviderError, UnknownIdentifier
 from .providers.registry import PROVIDERS, create_provider
 from .tariffs import Tariff, TariffBook, TariffError
 
@@ -119,7 +119,7 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         SelectSelectorConfig(
                             options=[*PROVIDERS, PROVIDER_MANUAL],
                             translation_key="provider",
-                            mode=SelectSelectorMode.LIST,
+                            mode=SelectSelectorMode.DROPDOWN,
                         )
                     ),
                 }
@@ -153,7 +153,11 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         provider, async_get_clientsession(self.hass), identifier
                     ).fetch(month_key(today, -3), month_key(today, -1))
                     if not data:
-                        errors["base"] = "no_data"
+                        errors["base"] = (
+                            "cannot_connect"
+                            if isinstance(data, MonthlyValues) and data.failed_months
+                            else "no_data"
+                        )
                 except UnknownIdentifier:
                     errors[field] = "unknown_identifier"
                 except ProviderError:
@@ -274,7 +278,9 @@ class GasOptionsFlow(config_entries.OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required("tariff"): SelectSelector(
-                        SelectSelectorConfig(options=choices)
+                        SelectSelectorConfig(
+                            options=choices, mode=SelectSelectorMode.DROPDOWN
+                        )
                     )
                 }
             ),

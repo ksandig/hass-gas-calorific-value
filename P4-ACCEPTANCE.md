@@ -31,7 +31,9 @@ The price sensors independently refresh at local midnight, even with no meter.
   both source and GCV kWh statistics are exactly unchanged. A published calorific-value correction also recalculates costs at the historically valid price.
 - All existing P1–P3 tests.
 
-## Practical HA-Test acceptance — pending
+## Practical HA-Test acceptance — 27 December 2026
+
+The original acceptance checklist (see observed results below):
 
 1. Install prototype; check existing inetz and MITNETZ entries and unchanged IDs.
 2. Open Configure → tariff management; add historical and future tariffs,
@@ -44,3 +46,24 @@ The price sensors independently refresh at local midnight, even with no meter.
 6. Verify factor-only MITNETZ exposes prices but no cost sensor.
 7. Test cost dashboard example and visually inspect rendering.
 8. No production installation/release without separate authorization.
+
+### Observed results (v0.4.0)
+
+| Test | Result |
+| --- | --- |
+| P4.01 Active tariff creation | PASS |
+| P4.02 Future tariff with automatic previous tariff closure | PASS |
+| P4.03 Rejection of overlapping date ranges | PASS |
+| P4.04 Retroactive tariff edit, cost recalculation, unchanged energy | PASS |
+| P4.05 Zero price means unknown costs, future tariff retained | PASS |
+| P4.06 Confirm deletion, then recreate future tariff | PASS |
+| P4.07 HA restart preserves data and tariffs | PASS |
+| P4.08 Factor-only MITNETZ: price available, energy/cost unavailable | PASS |
+
+All eight practical cases accepted. Compact eight-period dashboard with
+two-row cards and costs approved visually. The actual future midnight switch
+has an automated test; real calendar rollover observation remains pending.
+Provider and tariff dropdowns were requested for the v0.4.1 corrective
+package; visual verification after installation is still required.
+Examples use guarded template lookups and retain the accepted styling.
+No production installation, release or catalog submission authorized yet.

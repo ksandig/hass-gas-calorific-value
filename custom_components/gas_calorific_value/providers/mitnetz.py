@@ -15,7 +15,7 @@ import aiohttp
 from openpyxl import load_workbook
 
 from ..models import calorific_value, normalize_malo, valid_month
-from . import ProviderError, UnknownIdentifier
+from . import MonthlyValues, ProviderError, UnknownIdentifier
 
 URL = "https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung"
 HOST = "www.mitnetz-gas.de"
@@ -156,10 +156,18 @@ def parse_month(data: bytes, district: str, month: str) -> float | None:
         book = _workbook(data)
         try:
             rows = book["RLM"].values
-            if next(rows, None) != ("Brennwertbezirk", "Monat", "Brennwert [kWh/m³]"):
+            header = next(rows, ())
+            if header[:3] != ("Brennwertbezirk", "Monat", "Brennwert [kWh/m³]") or any(
+                cell is not None for cell in header[3:]
+            ):
                 raise ProviderError("Invalid monthly header")
             result = None
-            for key, stamp, value in rows:
+            for row in rows:
+                # February 2025 contains a formatted, entirely empty fourth
+                # column. Accept only trailing empty cells, not extra data.
+                if any(cell is not None for cell in row[3:]):
+                    raise ProviderError("Unexpected monthly data column")
+                key, stamp, value = row[:3]
                 if not isinstance(stamp, datetime) or stamp.strftime("%Y%m") != month:
                     raise ProviderError("Invalid publication month")
                 if key != district:
@@ -216,12 +224,23 @@ class MitnetzProvider:
             self._catalog = (district, first_month, links)
             self._catalog_time = monotonic()
         district, first_month, links = self._catalog
-        result = {}
+        result = MonthlyValues()
         for month, link in sorted(links.items(), reverse=True):
             if max(start, first_month) <= month <= end:
-                value = await asyncio.to_thread(
-                    parse_month, await self._download(link), district, month
-                )
+                # Only this file may fail; keep independently validated
+                # months and retry publications on the next normal poll.
+                try:
+                    document = await self._download(link)
+                except ProviderError:
+                    result.failed_months[month] = "download_failed"
+                    continue
+                try:
+                    value = await asyncio.to_thread(
+                        parse_month, document, district, month
+                    )
+                except ProviderError:
+                    result.failed_months[month] = "invalid_workbook"
+                    continue
                 if value is not None:
                     result[month] = value
         return result

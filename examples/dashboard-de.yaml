@@ -11,9 +11,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('yesterday', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('yesterday', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -23,9 +23,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('today', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('today', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -35,9 +35,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_week', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_week', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -47,9 +47,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_week', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_week', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -59,9 +59,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_month', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_month', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -71,9 +71,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_month', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_month', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -83,9 +83,9 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_year', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('last_year', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info
   - type: custom:mushroom-template-card
@@ -95,8 +95,8 @@ cards:
     icon_color: blue
     multiline_secondary: true
     secondary: |-
-      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_year', {}) %}
-      {{ ('%.2f' | format(p.m3) | replace('.', ',')) ~ ' m³' if p.m3 is number else '— m³' }}
-      {{ ('≈ ' if p.estimated else '') ~ ('%.2f' | format(p.kwh) | replace('.', ',')) ~ ' kWh' if p.kwh is number else '— kWh' }}{{ ' · Teilzeitraum' if p.partial else '' }}
+      {% set p = (state_attr(config.entity, 'periods') or {}).get('this_year', {}) or {} %}
+      {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) ~ ' m³' if p.get('m3') is number else '— m³' }}
+      {{ ('≈ ' if p.get('estimated', false) else '') ~ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) ~ ' kWh' if p.get('kwh') is number else '— kWh' }}{{ ' · Teilzeitraum' if p.get('partial', false) else '' }}
     tap_action:
       action: more-info

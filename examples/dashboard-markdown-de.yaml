@@ -6,7 +6,7 @@ type: grid
 cards:
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('yesterday', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('yesterday', {}) or {} %}
 
       <div>
         Gestern
@@ -14,11 +14,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: &period_grid
       columns: 6
@@ -60,7 +60,7 @@ cards:
           }
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('today', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('today', {}) or {} %}
 
       <div>
         Heute
@@ -68,11 +68,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -80,7 +80,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_week', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_week', {}) or {} %}
 
       <div>
         Letzte Woche
@@ -88,11 +88,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -100,7 +100,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_week', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_week', {}) or {} %}
 
       <div>
         Diese Woche
@@ -108,11 +108,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -120,7 +120,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_month', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_month', {}) or {} %}
 
       <div>
         Letzter Monat
@@ -128,11 +128,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -140,7 +140,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_month', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_month', {}) or {} %}
 
       <div>
         Dieser Monat
@@ -148,11 +148,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -160,7 +160,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_year', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_year', {}) or {} %}
 
       <div>
         Letztes Jahr
@@ -168,11 +168,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action
@@ -180,7 +180,7 @@ cards:
     card_mod: *period_style
   - type: markdown
     content: |
-      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_year', {}) %}
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_year', {}) or {} %}
 
       <div>
         Dieses Jahr
@@ -188,11 +188,11 @@ cards:
       </div>
 
       <div>
-        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+        {{ ('%.2f' | format(p.get('m3')) | replace('.', ',')) if p.get('m3') is number else '—' }}<small> m³</small>
       </div>
 
       <div>
-        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+        {{ '≈ ' if p.get('estimated', false) and p.get('kwh') is number else '' }}{{ ('%.2f' | format(p.get('kwh')) | replace('.', ',')) if p.get('kwh') is number else '—' }}<small> kWh</small>
       </div>
     grid_options: *period_grid
     tap_action: *meter_action

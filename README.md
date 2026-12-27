@@ -54,6 +54,15 @@ Full live retrieval and HA acceptance are pending; see [P3 acceptance](P3-ACCEPT
 Alternative Markdown/card-mod dashboard cards: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
 
 
+Each independently published MITNETZ month is validated separately. A broken
+download or workbook does not invalidate other months or erase cached values.
+Diagnostics show `failed_months`, `month_failure_reasons` (fixed codes),
+`failed_ranges` (whole-range errors), and `missing_months` (requested months
+not available in cache). The normal daily update retries failures and checks
+for revisions; missing historical values are not invented. Extra completely
+empty trailing workbook columns are accepted, but unexpected nonempty columns
+are rejected.
+
 ## P4 – Historical tariff management and consumption costs
 
 **Configure → Manage tariffs** adds, edits and deletes prices (with deletion confirmation). Start and optional end dates are inclusive, from local midnight in Home Assistant. When adding a following tariff, optionally close an open-ended predecessor on the previous day. Overlapping periods are rejected; zero means no price, negative prices are invalid, up to six decimal places (comma or dot). The HA currency at first tariff configuration is retained for the entry.

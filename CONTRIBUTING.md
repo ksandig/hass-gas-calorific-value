@@ -14,8 +14,15 @@ daily updates, cache, energy calculations, statistics and sensors remain shared.
    identifier, and `async fetch(start: str, end: str) -> dict[str, float]`.
    Both month keys use inclusive YYYYMM; return only actual published values in
    kWh/m³ for that period. Return an empty mapping for genuinely absent data;
-   raise sanitized `ProviderError` on connection, parsing or conflicting data
-   errors. Raise `UnknownIdentifier` for a missing identifier in a known mapping.
+   raise sanitized `ProviderError` on whole-range connection, parsing or
+   conflicting data errors. For independently published monthly documents,
+   return `MonthlyValues` (a dict subclass) with successfully validated values
+   and `failed_months[YYYYMM]` set to the fixed reason code `download_failed`
+   or `invalid_workbook` for isolated failures. This also distinguishes a
+   failed empty result from a genuinely absent result. Do not attach raw
+   errors or URLs. The coordinator retains cached values and retries on
+   the next normal poll, which also checks for published revisions.
+   Raise `UnknownIdentifier` for a missing identifier in a known mapping.
    Never substitute a guessed district, average or fallback value.
 3. Register a `ProviderSpec` in `providers/registry.py` (identifier field,
    normalization function, translation error key, factory). Existing identifier

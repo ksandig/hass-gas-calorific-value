@@ -9,10 +9,17 @@ from .const import CONF_PROVIDER
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict:
-    data = entry.runtime_data.data
+    coordinator = entry.runtime_data
+    data = coordinator.data
     return {
         "provider": entry.data[CONF_PROVIDER],
         "status": data.status,
         "reference_month": data.month,
         "cached_month_count": len(data.history),
+        "failed_months": sorted(coordinator.failed_months),
+        "month_failure_reasons": dict(sorted(coordinator.failed_months.items())),
+        "failed_ranges": [
+            {"from": start, "to": end} for start, end in coordinator.failed_ranges
+        ],
+        "missing_months": sorted(coordinator.missing_months),
     }

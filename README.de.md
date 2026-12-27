@@ -37,6 +37,16 @@ Der vollständige Live-Abruf und die HA-Abnahme stehen noch aus. Siehe [P3-Abnah
 Alternative Karten mit Markdown und card-mod: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
 
 
+Jede MITNETZ-Monatsdatei wird unabhängig geprüft. Ein fehlerhafter Download
+oder eine ungültige Arbeitsmappe verwirft weder andere Monate noch bereits
+gespeicherte Werte. Die Diagnosedaten zeigen `failed_months`,
+`month_failure_reasons` (feste Fehlercodes), `failed_ranges` (Fehler kompletter
+Abfragezeiträume) und `missing_months` (angefragte, im Cache fehlende Monate).
+Beim regulären täglichen Abruf werden Fehler erneut versucht und auch
+veröffentlichte Korrekturen geprüft. Fehlende historische Werte werden
+nicht erfunden. Vollständig leere Zusatzspalten am Ende der Arbeitsmappe
+werden akzeptiert, unerwartete befüllte Spalten abgelehnt.
+
 ## P4 – Historische Tarifverwaltung und Verbrauchskosten
 
 Unter **Konfigurieren → Tarifverwaltung** lassen sich Arbeitspreise hinzufügen, bearbeiten und nach Bestätigung löschen. Beginn und optionales Enddatum gelten einschließlich in der lokalen HA-Zeitzone, ab 00:00 Uhr. Ein unbefristeter Vorgängertarif kann beim Hinzufügen eines Folgetarifs auf Wunsch am Vortag beendet werden. Überschneidungen sind nicht erlaubt. 0 bedeutet kein Preis, negative Preise sind ungültig; bis zu sechs Nachkommastellen (Punkt oder Komma). Die bei der ersten Tarifeingabe konfigurierte HA-Währung bleibt je Eintrag gespeichert.
