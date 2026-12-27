@@ -2,7 +2,7 @@
 
 Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. Providers: inetz and MITNETZ GAS (Germany). This is an independent project, not affiliated with any network operator or Home Assistant.
 
-**Development status: P3 prototype. No release yet. Do not install on production until tested.**
+**Development status: P4 prototype. No release yet. Do not install on production until tested.**
 
 ## Features (P1 + P2)
 
@@ -52,3 +52,14 @@ Choose **MITNETZ GAS**, enter the eleven-digit market location ID (MaLo, not MeL
 Full live retrieval and HA acceptance are pending; see [P3 acceptance](P3-ACCEPTANCE.md). Contributors can add adapters using [the provider scaffold](CONTRIBUTING.md).
 
 Alternative Markdown/card-mod dashboard cards: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
+
+
+## P4 – Historical tariff management and consumption costs
+
+**Configure → Manage tariffs** adds, edits and deletes prices (with deletion confirmation). Start and optional end dates are inclusive, from local midnight in Home Assistant. When adding a following tariff, optionally close an open-ended predecessor on the previous day. Overlapping periods are rejected; zero means no price, negative prices are invalid, up to six decimal places (comma or dot). The HA currency at first tariff configuration is retained for the entry.
+
+Price sensors show current price, next price and next change (including expiry without a replacement). With conversion enabled, a cost display is derived from existing hourly kWh differences. Missing prices or missing/invalid energy make the affected cost unknown, not free gas; known subtotals and estimated/partial flags remain available. No fixed charges or billing guarantee. Retroactive price changes recompute costs since the ledger baseline, without price-related changes to source or kWh statistics.
+
+The energy sensor's `periods` includes `cost`, `known_cost`, `cost_partial`, `cost_estimated` and `unknown_cost_hours`, with `cost_currency` on the sensor. The cost display has no state class or additional long-term sum statistic, since it is retrospectively editable. See [Markdown cards with costs](examples/dashboard-markdown-costs-de.yaml) (* marks partial periods). For local midnights not aligned with UTC hours, affected hourly costs are estimated proportionally; cards retain the original P2 hour-based period cutoff.
+
+See [P4 acceptance](P4-ACCEPTANCE.md).

@@ -25,8 +25,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter
 
-from .const import BACKFILL_MONTHS, CONF_METER, CONF_Z, DOMAIN
+from .const import BACKFILL_MONTHS, CONF_METER, CONF_TARIFFS, CONF_Z, DOMAIN
 from .models import Snapshot, month_key
+from .tariffs import TariffBook, TariffError, cost_summary, hourly_costs
 
 _LOGGER = logging.getLogger(__name__)
 HOUR = 3600
@@ -115,7 +116,7 @@ def convert(
     return totals, counts
 
 
-def period_values(samples, totals, now, quality):
+def period_values(samples, totals, now, quality, costs=None, cost_estimated=None):
     """Report both units with identical completed-hour cutoffs in HA local time."""
     if not totals:
         return {}
@@ -155,6 +156,8 @@ def period_values(samples, totals, now, quality):
         hi = bisect_left(stamps, end) - 1
         if hi <= lo:
             result[key] = {"m3": None, "kwh": None, "partial": True}
+            if costs is not None:
+                result[key].update(cost_summary([], costs, cost_estimated or set()))
             continue
         a, b = stamps[lo], stamps[hi]
         flags = set().union(
@@ -172,6 +175,11 @@ def period_values(samples, totals, now, quality):
                 or b + HOUR < min(end, now.timestamp() // HOUR * HOUR)
             ),
         }
+        if costs is not None:
+            result[key].update(
+                cost_summary(stamps[lo + 1 : hi + 1], costs, cost_estimated or set())
+            )
+            result[key]["cost_partial"] |= result[key]["partial"]
     return result
 
 
@@ -219,6 +227,14 @@ class EnergyHistory:
         self.total: float | None = None
         self.counts: dict[str, int] = {}
         self.periods = {}
+        self.costs = cost_summary([], {}, set())
+        self.tariffs = None
+        if CONF_TARIFFS in entry.options:
+            try:
+                self.tariffs = TariffBook(entry.options[CONF_TARIFFS])
+            except (TariffError, TypeError):
+                _LOGGER.warning("Invalid stored tariff configuration; no prices used")
+                self.tariffs = TariffBook()
         self.status = "waiting"
         self.error_stage: str | None = None
         self.error_type: str | None = None
@@ -354,7 +370,22 @@ class EnergyHistory:
                 changes,
             )
         self._stage = "period_values"
-        self.periods = period_values(self.samples, totals, dt_util.now(), quality)
+        if self.tariffs is not None:
+            costs, estimated = await self.hass.async_add_executor_job(
+                hourly_costs,
+                totals,
+                quality,
+                self.tariffs,
+                dt_util.get_default_time_zone(),
+            )
+            if self._stopped:
+                return
+            self.costs = cost_summary(sorted(costs), costs, estimated)
+            self.periods = period_values(
+                self.samples, totals, dt_util.now(), quality, costs, estimated
+            )
+        else:
+            self.periods = period_values(self.samples, totals, dt_util.now(), quality)
         self.total = totals[max(totals)]
         self.counts = counts
         self.status = (

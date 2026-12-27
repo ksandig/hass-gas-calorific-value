@@ -186,7 +186,12 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
         domain=DOMAIN,
         title="Monthly gas",
         data={"provider": "inetz", "metering_location_id": "DE" + "0" * 31},
-        options={"volume_correction_factor": 0.9, "gas_meter": meter},
+        options={
+            "volume_correction_factor": 0.9,
+            "gas_meter": meter,
+            "tariff_currency": "EUR",
+            "tariffs": [{"valid_from": "2020-01-01", "price_per_kwh": "0.1"}],
+        },
     )
     entry.add_to_hass(hass)
     path = "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch"
@@ -196,11 +201,13 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
     await async_wait_recording_done(hass)
     energy = entry.runtime_data.energy
     assert energy.total == 18, (energy.status, energy.error_stage, energy.error_type)
+    assert energy.costs["cost"] == 1.8
     with patch(path, new=AsyncMock(side_effect=[{month: 12}, {}])):
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
     await async_wait_recording_done(hass)
     assert energy.total == 21.6
+    assert energy.costs["cost"] == 2.16
     result = await recorder_mock.async_add_executor_job(
         statistics_during_period,
         hass,
@@ -278,4 +285,86 @@ async def test_source_reset_uses_recorder_sum_not_meter_state(recorder_mock, has
     )
     assert [(row["state"], row["sum"]) for row in rows[meter]] == source_rows
     assert [row["sum"] for row in rows[energy.target]] == [0, 1.08797773, 1.30557328]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_real_recorder_tariff_revision_preserves_energy_statistics(
+    recorder_mock, hass
+):
+    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    start = end - timedelta(hours=4)
+    meter = "sensor.cost_test_meter"
+    async_import_statistics(
+        hass,
+        {
+            "statistic_id": meter,
+            "source": "recorder",
+            "name": None,
+            "unit_of_measurement": "m³",
+            "has_sum": True,
+            "mean_type": StatisticMeanType.NONE,
+        },
+        [
+            {"start": start + timedelta(hours=i), "state": 100 + i, "sum": 50 + i}
+            for i in range(3)
+        ],
+    )
+    await async_wait_recording_done(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Cost test",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 0.9,
+            "manual_calorific_value": 10,
+            "gas_meter": meter,
+            "tariff_currency": "EUR",
+            "tariffs": [{"valid_from": "2020-01-01", "price_per_kwh": "0.1"}],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    energy = entry.runtime_data.energy
+    assert energy.total == 18
+    assert energy.costs["cost"] == 1.8
+    assert float(hass.states.get("sensor.cost_test_gas_consumption_cost").state) == 1.8
+    assert (
+        hass.states.get("sensor.cost_test_gas_consumption_cost").attributes[
+            "unit_of_measurement"
+        ]
+        == "EUR"
+    )
+    assert (
+        "state_class"
+        not in hass.states.get("sensor.cost_test_gas_consumption_cost").attributes
+    )
+    target = energy.target
+
+    async def read():
+        return await recorder_mock.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start,
+            end,
+            {meter, target},
+            "hour",
+            None,
+            {"sum"},
+        )
+
+    original = await read()
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            "tariffs": [{"valid_from": "2020-01-01", "price_per_kwh": "0.2"}],
+        },
+    )
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    assert entry.runtime_data.energy.costs["cost"] == 3.6
+    assert entry.runtime_data.energy.total == 18
+    assert await read() == original
     assert await hass.config_entries.async_unload(entry.entry_id)

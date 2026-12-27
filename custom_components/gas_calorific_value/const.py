@@ -15,3 +15,5 @@ HISTORY_MONTHS = 12
 CONF_METER = "gas_meter"
 CONF_ENERGY_ENABLED = "energy_conversion_enabled"
 BACKFILL_MONTHS = 24
+CONF_TARIFFS = "tariffs"
+CONF_TARIFF_CURRENCY = "tariff_currency"

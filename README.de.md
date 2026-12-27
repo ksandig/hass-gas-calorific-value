@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Anbieter: inetz GmbH und MITNETZ GAS. Unabhängiges Projekt.
 
-**Entwicklungsstand P3 – noch kein Release, nicht produktiv installieren.**
+**Entwicklungsstand P4 – noch kein Release, nicht produktiv installieren.**
 
 Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz, MITNETZ GAS oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
 
@@ -35,3 +35,14 @@ Auswahl im Konfigurationsdialog: **MITNETZ GAS**, 11-stellige Marktlokations-ID 
 Der vollständige Live-Abruf und die HA-Abnahme stehen noch aus. Siehe [P3-Abnahme](P3-ACCEPTANCE.md) und [Entwicklerleitfaden](CONTRIBUTING.md) für weitere Anbieter.
 
 Alternative Karten mit Markdown und card-mod: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
+
+
+## P4 – Historische Tarifverwaltung und Verbrauchskosten
+
+Unter **Konfigurieren → Tarifverwaltung** lassen sich Arbeitspreise hinzufügen, bearbeiten und nach Bestätigung löschen. Beginn und optionales Enddatum gelten einschließlich in der lokalen HA-Zeitzone, ab 00:00 Uhr. Ein unbefristeter Vorgängertarif kann beim Hinzufügen eines Folgetarifs auf Wunsch am Vortag beendet werden. Überschneidungen sind nicht erlaubt. 0 bedeutet kein Preis, negative Preise sind ungültig; bis zu sechs Nachkommastellen (Punkt oder Komma). Die bei der ersten Tarifeingabe konfigurierte HA-Währung bleibt je Eintrag gespeichert.
+
+Die Preisentitäten zeigen den aktuellen und nächsten Arbeitspreis sowie den nächsten Wechsel (auch Tarifende ohne Folgetarif). Die Kostenentität existiert bei aktivierter Energieumrechnung; sie wird aus den vorhandenen stündlichen kWh-Differenzen berechnet. Ein zeitweise fehlender Tarif oder unvollständige Energiedaten ergeben unbekannte Kosten für den betroffenen Zeitraum, niemals einen Gratisverbrauch. Bekannte Teilbeträge und Schätzstatus sind in den Attributen verfügbar. Die Kosten umfassen nur den Arbeitspreis (keinen Grundpreis), keine verbindliche Abrechnung. Historische Tarifkorrekturen rechnen die Kosten seit der Ledger-Basis neu, ohne die Quellstatistik oder kWh-Statistik tarifbedingt zu ändern.
+
+Die Energieentität erhält in `periods` zusätzlich `cost`, `known_cost`, `cost_partial`, `cost_estimated` und `unknown_cost_hours`, sowie das Attribut `cost_currency`. Die Kostenentität ist eine Anzeige ohne eigene Langzeit-Summenstatistik (gerade weil rückwirkende Änderungen möglich sind). Das Beispiel [Markdown-Karten mit Kosten](examples/dashboard-markdown-costs-de.yaml) zeigt die Beträge mit vorhandenen Stundenperioden; * kennzeichnet Teilzeiträume. Bei nicht stündlich ausgerichteten lokalen Tagesgrenzen werden Kosten eines betroffenen UTC-Stundenintervalls proportional geschätzt; die Periodenkarten behalten die bestehende stündliche P2-Abgrenzung.
+
+Siehe [P4-Abnahme](P4-ACCEPTANCE.md).

@@ -39,6 +39,9 @@ async def test_manual_config_and_options(hass):
     assert hass.states.get("sensor.test_gas_conversion_factor").state == "10.35"
     r = await hass.config_entries.options.async_init(entry.entry_id)
     r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"next_step_id": "calculation"}
+    )
+    r = await hass.config_entries.options.async_configure(
         r["flow_id"],
         {
             "manual_calorific_value": "12",
@@ -254,6 +257,9 @@ async def test_conversion_requires_meter_and_legacy_options_preserved(
     original = entry.runtime_data.energy.target
     params = {"manual_calorific_value": "11.573", "volume_correction_factor": "0.9401"}
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "calculation"}
+    )
     fields = {str(k): k for k in result["data_schema"].schema}
     assert fields["energy_conversion_enabled"].default() is True
     assert fields["gas_meter"].description["suggested_value"] == "sensor.test_gas"
@@ -270,6 +276,9 @@ async def test_conversion_requires_meter_and_legacy_options_preserved(
     assert entry.runtime_data.energy is None
     assert "gas_meter" not in entry.options
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "calculation"}
+    )
     fields = {str(k): k for k in result["data_schema"].schema}
     assert fields["energy_conversion_enabled"].default() is False
     result = await hass.config_entries.options.async_configure(
@@ -353,6 +362,9 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
             await async_get_config_entry_diagnostics(hass, entry)
         )
         result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "calculation"}
+        )
         fields = {str(k) for k in result["data_schema"].schema}
         assert "fallback_calorific_value" in fields
         assert "manual_calorific_value" not in fields
@@ -362,3 +374,141 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
         )
         assert result["reason"] == "already_configured"
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_tariff_options_lifecycle_and_preserves_calculation(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Tariff only",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 0.9,
+            "manual_calorific_value": 11.5,
+            "energy_conversion_enabled": False,
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    hass.config.currency = "EUR"
+
+    async def open_menu(step):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "tariffs"}
+        )
+        return await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": step}
+        )
+
+    result = await open_menu("tariff_add")
+    assert result["step_id"] == "tariff_form"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {"valid_from": "2020-01-01", "price_per_kwh": "0,10", "description": "First"},
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["tariff_currency"] == "EUR"
+    assert hass.states.get("sensor.tariff_only_current_price").state == "0.1"
+    assert entry.options["manual_calorific_value"] == 11.5
+    result = await open_menu("tariff_add")
+    future = {"valid_from": "2099-01-01", "price_per_kwh": "0.2"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], future
+    )
+    assert result["errors"] == {"base": "overlapping_tariffs"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**future, "close_previous": True}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["tariffs"][0]["valid_until"] == "2098-12-31"
+    assert hass.states.get("sensor.tariff_only_next_price").state == "0.2"
+    assert hass.states.get("sensor.tariff_only_next_price_change").state == "2099-01-01"
+    result = await open_menu("tariff_edit")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"tariff": "0"}
+    )
+    assert result["step_id"] == "tariff_form"
+    fields = {str(k): k for k in result["data_schema"].schema}
+    assert fields["price_per_kwh"].description["suggested_value"] == "0.10"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "valid_from": "2020-01-01",
+            "valid_until": "2098-12-31",
+            "price_per_kwh": "0.15",
+        },
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.tariff_only_current_price").state == "0.15"
+    # Calculation options remain separate and must not overwrite tariff history.
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "calculation"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "volume_correction_factor": "0.9",
+            "manual_calorific_value": "12",
+            "energy_conversion_enabled": False,
+        },
+    )
+    await hass.async_block_till_done()
+    assert len(entry.options["tariffs"]) == 2
+    result = await open_menu("tariff_delete")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"tariff": "0"}
+    )
+    assert result["step_id"] == "tariff_confirm_delete"
+    assert len(entry.options["tariffs"]) == 2
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert len(entry.options["tariffs"]) == 1
+    assert hass.states.get("sensor.tariff_only_current_price").state == "unknown"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_tariff_price_switch_at_local_midnight(hass, freezer):
+    from datetime import UTC, datetime
+
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    # HA's test fixture defaults to its configured local zone. Build the UTC
+    # trigger from that zone, not from the machine running pytest.
+    tz = dt_util.get_default_time_zone()
+    before = datetime(2026, 12, 31, 23, 59, 59, tzinfo=tz).astimezone(UTC)
+    midnight = datetime(2027, 1, 1, tzinfo=tz).astimezone(UTC)
+    freezer.move_to(before)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Midnight",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 1.0,
+            "manual_calorific_value": 10,
+            "tariff_currency": "EUR",
+            "tariffs": [
+                {
+                    "valid_from": "2026-01-01",
+                    "valid_until": "2026-12-31",
+                    "price_per_kwh": "0.1",
+                },
+                {"valid_from": "2027-01-01", "price_per_kwh": "0.2"},
+            ],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.midnight_current_price").state == "0.1"
+    freezer.move_to(midnight)
+    async_fire_time_changed(hass, midnight)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.midnight_current_price").state == "0.2"
+    assert hass.states.get("sensor.midnight_next_price_change").state == "unknown"
+    assert await hass.config_entries.async_unload(entry.entry_id)

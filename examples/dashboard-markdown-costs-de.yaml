@@ -1,0 +1,246 @@
+# Sections dashboard: add these eight cards to a section.
+# Replace sensor.gas_calorific_value_gasenergie_kwh and sensor.gas_zahlerstand
+# with the existing GCV and source-meter IDs. Requires card-mod.
+# Completed hours only. ≈ = estimated; * = partial period; — = unknown cost.
+type: grid
+cards:
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('yesterday', {}) %}
+
+      <div>
+        Gestern
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: &period_grid
+      columns: 6
+      rows: 3
+    tap_action: &meter_action
+      action: more-info
+      entity: sensor.gas_zahlerstand
+    hold_action: &energy_action
+      action: more-info
+      entity: sensor.gas_calorific_value_gasenergie_kwh
+    card_mod: &period_style
+      style:
+        ha-markdown $: |
+          ha-markdown-element > div:nth-of-type(1) {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element ha-icon {
+            color: #487fa5;
+            --mdc-icon-size: 22px;
+          }
+          ha-markdown-element > div:nth-of-type(2) {
+            margin-top: 8px;
+            font-size: 28px;
+            line-height: 32px;
+            color: var(--primary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(3) {
+            font-size: 18px;
+            line-height: 24px;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(4) {
+            font-size: 18px;
+            line-height: 24px;
+            font-weight: 500;
+            color: var(--primary-text-color);
+          }
+          ha-markdown-element small {
+            font-size: 12px;
+          }
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('today', {}) %}
+
+      <div>
+        Heute
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_week', {}) %}
+
+      <div>
+        Letzte Woche
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_week', {}) %}
+
+      <div>
+        Diese Woche
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_month', {}) %}
+
+      <div>
+        Letzter Monat
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_month', {}) %}
+
+      <div>
+        Dieser Monat
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('last_year', {}) %}
+
+      <div>
+        Letztes Jahr
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style
+  - type: markdown
+    content: |
+      {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('this_year', {}) %}
+
+      <div>
+        Dieses Jahr
+        <ha-icon icon="mdi:meter-gas"></ha-icon>
+      </div>
+
+      <div>
+        {{ ('%.2f' | format(p.m3) | replace('.', ',')) if p.m3 is number else '—' }}<small> m³</small>
+      </div>
+
+      <div>
+        {{ '≈ ' if p.estimated else '' }}{{ ('%.2f' | format(p.kwh) | replace('.', ',')) if p.kwh is number else '—' }}<small> kWh</small>
+      </div>
+
+      <div>
+        {% set currency = state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'cost_currency') or 'EUR' %}
+        {{ '≈ ' if p.cost_estimated and p.cost is number else '' }}{{ ('%.2f' | format(p.cost) | replace('.', ',')) if p.cost is number else '—' }}<small> {{ '€' if currency == 'EUR' else currency }}</small>{{ ' *' if p.cost_partial and p.cost is number else '' }}
+      </div>
+    grid_options: *period_grid
+    tap_action: *meter_action
+    hold_action: *energy_action
+    card_mod: *period_style

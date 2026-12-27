@@ -57,7 +57,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "calculation": {
         "title": "Berechnungsparameter",
         "data": {
           "volume_correction_factor": "Zustandszahl",
@@ -67,6 +67,49 @@
           "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
         },
         "description": "Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde."
+      },
+      "init": {
+        "title": "Gas Calorific Value",
+        "menu_options": {
+          "calculation": "Berechnungsparameter",
+          "tariffs": "Tarifverwaltung"
+        }
+      },
+      "tariffs": {
+        "title": "Tarifverwaltung",
+        "description": "Tarife gelten ab 00:00 Uhr Ortszeit; Bis-Datum einschließlich. Änderungen werden sofort gespeichert.",
+        "menu_options": {
+          "tariff_add": "Tarif hinzufügen",
+          "tariff_edit": "Tarif bearbeiten",
+          "tariff_delete": "Tarif löschen"
+        }
+      },
+      "tariff_edit": {
+        "title": "Tarif bearbeiten",
+        "data": {
+          "tariff": "Tarif"
+        }
+      },
+      "tariff_delete": {
+        "title": "Tarif löschen",
+        "data": {
+          "tariff": "Tarif"
+        }
+      },
+      "tariff_confirm_delete": {
+        "title": "Tarif wirklich löschen?",
+        "description": "Der Tarif wird gelöscht und die Kosten werden neu berechnet: {tariff}"
+      },
+      "tariff_form": {
+        "title": "Arbeitspreis",
+        "description": "Preis in {currency}/kWh. 0 bedeutet kein Preis. Gültig ab und bis einschließlich; ohne Bis-Datum unbefristet. Bei späterem Tarifstart kann ein bestehender unbefristeter Tarif automatisch beendet werden.",
+        "data": {
+          "valid_from": "Gültig ab",
+          "valid_until": "Gültig bis (einschließlich, optional)",
+          "price_per_kwh": "Arbeitspreis pro kWh",
+          "description": "Tarifbezeichnung (optional)",
+          "close_previous": "Vorherigen unbefristeten Tarif am Vortag beenden"
+        }
       }
     },
     "error": {
@@ -74,7 +117,12 @@
       "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
       "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
       "no_data": "Keine Monatswerte verfügbar.",
-      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren."
+      "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren.",
+      "invalid_date": "Ungültiges Datum.",
+      "invalid_date_range": "Das Bis-Datum liegt vor dem Beginn.",
+      "invalid_price": "Nichtnegativer Preis mit maximal sechs Nachkommastellen erforderlich.",
+      "invalid_description": "Maximal 100 Zeichen.",
+      "overlapping_tariffs": "Tarifzeiträume überschneiden sich."
     }
   },
   "selector": {
@@ -115,6 +163,18 @@
       },
       "energy_total": {
         "name": "Gasenergie (kWh)"
+      },
+      "current_price": {
+        "name": "Arbeitspreis"
+      },
+      "next_price": {
+        "name": "Nächster Arbeitspreis"
+      },
+      "next_price_change": {
+        "name": "Nächster Preiswechsel"
+      },
+      "cost_total": {
+        "name": "Gasverbrauchskosten"
       }
     }
   }

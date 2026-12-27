@@ -10,6 +10,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    DateSelector,
     EntitySelector,
     EntitySelectorConfig,
     SelectSelector,
@@ -24,6 +25,8 @@ from .const import (
     CONF_MANUAL,
     CONF_METER,
     CONF_PROVIDER,
+    CONF_TARIFF_CURRENCY,
+    CONF_TARIFFS,
     CONF_Z,
     DOMAIN,
     PROVIDER_INETZ,
@@ -32,6 +35,7 @@ from .const import (
 from .models import calorific_value, correction_factor, month_key
 from .providers import ProviderError, UnknownIdentifier
 from .providers.registry import PROVIDERS, create_provider
+from .tariffs import Tariff, TariffBook, TariffError
 
 NAME = "name"
 
@@ -200,14 +204,22 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class GasOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(
+            step_id="init", menu_options=["calculation", "tariffs"]
+        )
+
+    async def async_step_calculation(self, user_input=None):
         provider = self.config_entry.data[CONF_PROVIDER]
         errors = {}
         if user_input is not None:
             options, errors = _parse_options(user_input, provider)
             if not errors:
+                for key in (CONF_TARIFFS, CONF_TARIFF_CURRENCY):
+                    if key in self.config_entry.options:
+                        options[key] = self.config_entry.options[key]
                 return self.async_create_entry(title="", data=options)
         return self.async_show_form(
-            step_id="init",
+            step_id="calculation",
             data_schema=vol.Schema(
                 _numeric_schema(
                     provider,
@@ -215,4 +227,133 @@ class GasOptionsFlow(config_entries.OptionsFlow):
                 )
             ),
             errors=errors,
+        )
+
+    def _book(self):
+        return TariffBook(self.config_entry.options.get(CONF_TARIFFS, []))
+
+    def _currency(self):
+        return self.config_entry.options.get(
+            CONF_TARIFF_CURRENCY, self.hass.config.currency
+        )
+
+    def _save_tariffs(self, book):
+        return self.async_create_entry(
+            title="",
+            data={
+                **self.config_entry.options,
+                CONF_TARIFFS: book.as_list(),
+                CONF_TARIFF_CURRENCY: self._currency(),
+            },
+        )
+
+    async def async_step_tariffs(self, user_input=None):
+        choices = ["tariff_add"]
+        if self._book().tariffs:
+            choices.extend(["tariff_edit", "tariff_delete"])
+        return self.async_show_menu(step_id="tariffs", menu_options=choices)
+
+    async def async_step_tariff_add(self, user_input=None):
+        self._tariff_index = None
+        return await self.async_step_tariff_form()
+
+    def _tariff_label(self, tariff):
+        return (
+            f"{tariff.valid_from} – {tariff.valid_until or '…'} | "
+            f"{tariff.price_per_kwh:f} {self._currency()}/kWh"
+            + (f" | {tariff.description}" if tariff.description else "")
+        )
+
+    def _select_tariff(self, step_id):
+        choices = [
+            {"value": str(i), "label": self._tariff_label(t)}
+            for i, t in enumerate(self._book().tariffs)
+        ]
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("tariff"): SelectSelector(
+                        SelectSelectorConfig(options=choices)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_tariff_edit(self, user_input=None):
+        if user_input is None:
+            return self._select_tariff("tariff_edit")
+        self._tariff_index = int(user_input["tariff"])
+        return await self.async_step_tariff_form()
+
+    async def async_step_tariff_delete(self, user_input=None):
+        if user_input is None:
+            return self._select_tariff("tariff_delete")
+        self._tariff_index = int(user_input["tariff"])
+        return await self.async_step_tariff_confirm_delete()
+
+    async def async_step_tariff_confirm_delete(self, user_input=None):
+        book = self._book()
+        if user_input is not None:
+            items = book.as_list()
+            items.pop(self._tariff_index)
+            return self._save_tariffs(TariffBook(items))
+        return self.async_show_form(
+            step_id="tariff_confirm_delete",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "tariff": self._tariff_label(book.tariffs[self._tariff_index])
+            },
+        )
+
+    async def async_step_tariff_form(self, user_input=None):
+        book = self._book()
+        index = self._tariff_index
+        errors = {}
+        if user_input is not None:
+            try:
+                tariff = Tariff.parse(user_input)
+                return self._save_tariffs(
+                    book.with_tariff(
+                        tariff, index, user_input.get("close_previous", False)
+                    )
+                )
+            except TariffError as err:
+                errors[err.field] = err.reason
+        previous = (
+            user_input
+            if user_input is not None
+            else book.tariffs[index].as_dict()
+            if index is not None
+            else {"valid_from": dt_util.now().date().isoformat()}
+        )
+        fields = {
+            vol.Required(
+                "valid_from",
+                description={"suggested_value": previous.get("valid_from")},
+            ): DateSelector(),
+            vol.Optional(
+                "valid_until",
+                description={"suggested_value": previous.get("valid_until")},
+            ): DateSelector(),
+            vol.Required(
+                "price_per_kwh",
+                description={"suggested_value": previous.get("price_per_kwh")},
+            ): str,
+            vol.Optional(
+                "description",
+                description={"suggested_value": previous.get("description")},
+            ): str,
+        }
+        if index is None:
+            fields[
+                vol.Optional(
+                    "close_previous", default=previous.get("close_previous", False)
+                )
+            ] = BooleanSelector()
+        return self.async_show_form(
+            step_id="tariff_form",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"currency": self._currency()},
         )

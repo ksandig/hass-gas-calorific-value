@@ -8,14 +8,24 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
-from .const import CONF_PROVIDER, CONF_Z, DOMAIN, UNIT_CALORIFIC
+from .const import (
+    CONF_PROVIDER,
+    CONF_TARIFF_CURRENCY,
+    CONF_TARIFFS,
+    CONF_Z,
+    DOMAIN,
+    UNIT_CALORIFIC,
+)
 from .coordinator import GasCoordinator
+from .tariffs import TariffBook, TariffError
 
 
 async def async_setup_entry(
@@ -27,6 +37,18 @@ async def async_setup_entry(
     entities = [GasSensor(entry, key) for key in keys]
     if entry.runtime_data.energy is not None:
         entities.append(EnergySensor(entry))
+    if CONF_TARIFFS in entry.options:
+        try:
+            book = TariffBook(entry.options[CONF_TARIFFS])
+        except (TariffError, TypeError):
+            book = TariffBook()
+        currency = entry.options.get(CONF_TARIFF_CURRENCY, hass.config.currency)
+        entities.extend(
+            TariffSensor(entry, book, currency, key)
+            for key in ("current_price", "next_price", "next_price_change")
+        )
+        if entry.runtime_data.energy is not None:
+            entities.append(CostSensor(entry, currency))
     async_add_entities(entities)
 
 
@@ -108,6 +130,7 @@ class EnergySensor(SensorEntity):
 
     def __init__(self, entry):
         self.energy = entry.runtime_data.energy
+        self._currency = entry.options.get(CONF_TARIFF_CURRENCY)
         self._attr_unique_id = f"{entry.entry_id}_energy_total"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
@@ -131,5 +154,87 @@ class EnergySensor(SensorEntity):
             "error_stage": self.energy.error_stage,
             "error_type": self.energy.error_type,
             "periods": self.energy.periods,
+            **(
+                {"cost_currency": self._currency or self.hass.config.currency}
+                if self.energy.tariffs is not None
+                else {}
+            ),
             **self.energy.counts,
         }
+
+
+class TariffSensor(SensorEntity):
+    """Price/date display changes at local midnight without provider polling."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, entry, book, currency, key):
+        self.book = book
+        self.key = key
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_translation_key = key
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+        if key == "next_price_change":
+            self._attr_device_class = SensorDeviceClass.DATE
+        else:
+            self._attr_native_unit_of_measurement = f"{currency}/kWh"
+
+    async def async_added_to_hass(self):
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._midnight, hour=0, minute=0, second=0
+            )
+        )
+
+    @callback
+    def _midnight(self, _now):
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self):
+        today = dt_util.now().date()
+        if self.key == "current_price":
+            price = self.book.price(today)
+            return float(price) if price is not None else None
+        change, price = self.book.next_change(today)
+        if self.key == "next_price_change":
+            return change
+        return float(price) if price is not None else None
+
+
+class CostSensor(SensorEntity):
+    """Derived costs display; no recorder state-class or external cost statistic."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "cost_total"
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_suggested_display_precision = 2
+    _attr_should_poll = False
+
+    def __init__(self, entry, currency):
+        self.energy = entry.runtime_data.energy
+        self._attr_unique_id = f"{entry.entry_id}_cost_total"
+        self._attr_native_unit_of_measurement = currency
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    async def async_added_to_hass(self):
+        self.energy.listeners.append(self.async_write_ha_state)
+        self.async_on_remove(
+            lambda: self.energy.listeners.remove(self.async_write_ha_state)
+        )
+
+    @property
+    def native_value(self):
+        if self.energy.status in (
+            "error",
+            "waiting",
+            "no_volume_statistics",
+            "missing_factor",
+        ):
+            return None
+        return self.energy.costs["cost"]
+
+    @property
+    def extra_state_attributes(self):
+        return {**self.energy.costs, "conversion_status": self.energy.status}

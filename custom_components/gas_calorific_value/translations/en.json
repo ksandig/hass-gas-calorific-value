@@ -57,7 +57,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "calculation": {
         "title": "Calculation parameters",
         "data": {
           "volume_correction_factor": "Volume correction factor",
@@ -67,6 +67,49 @@
           "energy_conversion_enabled": "Convert gas consumption to kWh"
         },
         "description": "When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour."
+      },
+      "init": {
+        "title": "Gas Calorific Value",
+        "menu_options": {
+          "calculation": "Calculation parameters",
+          "tariffs": "Manage tariffs"
+        }
+      },
+      "tariffs": {
+        "title": "Manage tariffs",
+        "description": "Tariffs start at local midnight; end date is inclusive. Each change is saved immediately.",
+        "menu_options": {
+          "tariff_add": "Add tariff",
+          "tariff_edit": "Edit tariff",
+          "tariff_delete": "Delete tariff"
+        }
+      },
+      "tariff_edit": {
+        "title": "Edit tariff",
+        "data": {
+          "tariff": "Tariff"
+        }
+      },
+      "tariff_delete": {
+        "title": "Delete tariff",
+        "data": {
+          "tariff": "Tariff"
+        }
+      },
+      "tariff_confirm_delete": {
+        "title": "Delete tariff?",
+        "description": "The tariff will be deleted and costs recalculated: {tariff}"
+      },
+      "tariff_form": {
+        "title": "Energy unit price",
+        "description": "Price in {currency}/kWh. Zero means no price. Both dates are inclusive; omit end date for an open-ended tariff. A previous open-ended tariff can be closed automatically.",
+        "data": {
+          "valid_from": "Valid from",
+          "valid_until": "Valid until (inclusive, optional)",
+          "price_per_kwh": "Price per kWh",
+          "description": "Tariff description (optional)",
+          "close_previous": "End previous open-ended tariff on the preceding day"
+        }
       }
     },
     "error": {
@@ -74,7 +117,12 @@
       "invalid_identifier": "33 characters starting with DE required.",
       "cannot_connect": "Could not retrieve data from the network operator.",
       "no_data": "No monthly values available.",
-      "meter_required": "Select a gas meter or disable energy conversion."
+      "meter_required": "Select a gas meter or disable energy conversion.",
+      "invalid_date": "Invalid date.",
+      "invalid_date_range": "End date precedes start date.",
+      "invalid_price": "Enter a nonnegative price with up to six decimal places.",
+      "invalid_description": "Maximum 100 characters.",
+      "overlapping_tariffs": "Tariff periods overlap."
     }
   },
   "selector": {
@@ -115,6 +163,18 @@
       },
       "energy_total": {
         "name": "Gas energy (kWh)"
+      },
+      "current_price": {
+        "name": "Current price"
+      },
+      "next_price": {
+        "name": "Next price"
+      },
+      "next_price_change": {
+        "name": "Next price change"
+      },
+      "cost_total": {
+        "name": "Gas consumption cost"
       }
     }
   }
