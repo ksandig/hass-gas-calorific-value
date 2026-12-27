@@ -1,0 +1,6 @@
+pytest-homeassistant-custom-component==0.13.269
+
+# aiodns 3.5.0 (HA 2025.8) requires the pycares 4.x API.
+pycares<5
+
+ruff==0.14.10

@@ -1,0 +1,12 @@
+"""Constants for Gas Calorific Value."""
+
+DOMAIN = "gas_calorific_value"
+PROVIDER_INETZ = "inetz"
+PROVIDER_MANUAL = "manual"
+CONF_PROVIDER = "provider"
+CONF_MELO = "metering_location_id"
+CONF_Z = "volume_correction_factor"
+CONF_FALLBACK = "fallback_calorific_value"
+CONF_MANUAL = "manual_calorific_value"
+UNIT_CALORIFIC = "kWh/m³"
+HISTORY_MONTHS = 12

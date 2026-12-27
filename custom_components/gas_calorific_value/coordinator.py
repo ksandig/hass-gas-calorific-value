@@ -1,0 +1,104 @@
+"""Cache and update coordinator for monthly values."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN, HISTORY_MONTHS
+from .models import Snapshot, calorific_value, month_key, select_snapshot, valid_month
+from .providers import Provider, ProviderError
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def cache_store(hass: HomeAssistant, entry_id: str) -> Store:
+    return Store(hass, 1, f"{DOMAIN}.{entry_id}")
+
+
+class GasCoordinator(DataUpdateCoordinator[Snapshot]):
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        provider: Provider | None,
+        manual: float | None,
+        fallback: float | None,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            config_entry=entry,
+            update_interval=timedelta(days=1),
+            always_update=False,
+        )
+        self._provider = provider
+        self._manual = manual
+        self._fallback = fallback
+        self._store = cache_store(hass, entry.entry_id)
+        self._history: dict[str, float] = {}
+        self._last_success: datetime | None = None
+
+    async def _async_setup(self) -> None:
+        raw = await self._store.async_load()
+        if not isinstance(raw, dict):
+            return
+        values = raw.get("history")
+        if isinstance(values, dict):
+            for month, value in values.items():
+                if valid_month(month):
+                    try:
+                        self._history[month] = calorific_value(value)
+                    except ValueError:
+                        continue
+        stamp = raw.get("last_success")
+        if isinstance(stamp, str):
+            try:
+                parsed = datetime.fromisoformat(stamp)
+                if parsed.tzinfo is not None:
+                    self._last_success = parsed
+            except ValueError:
+                pass
+
+    async def _async_update_data(self) -> Snapshot:
+        today = dt_util.now().date()
+        if self._provider is None:
+            if self._manual is None:
+                raise UpdateFailed("Manual value not configured")
+            return Snapshot(self._manual, None, "manual", None, {})
+        failed = False
+        try:
+            fresh = await self._provider.fetch(
+                month_key(today, -HISTORY_MONTHS), month_key(today, -1)
+            )
+            if fresh:
+                self._history.update(fresh)
+                self._last_success = dt_util.utcnow()
+                await self._store.async_save(
+                    {
+                        "history": self._history,
+                        "last_success": self._last_success.isoformat(),
+                    }
+                )
+            else:
+                failed = True
+        except ProviderError:
+            # Never include the raw exception, request or response in logs.
+            failed = True
+        snapshot = select_snapshot(
+            self._history,
+            today,
+            self._last_success,
+            failed=failed,
+            fallback=self._fallback,
+        )
+        if snapshot is None:
+            raise UpdateFailed("No published or fallback calorific value available")
+        return snapshot

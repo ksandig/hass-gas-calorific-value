@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Netzbetreiber auswählen",
+        "data": {
+          "name": "Name",
+          "provider": "Netzbetreiber"
+        }
+      },
+      "inetz": {
+        "title": "inetz konfigurieren",
+        "description": "Die Messlokations-ID wird ausschließlich zur Abfrage bei inetz verwendet. Monatsbrennwerte sind Orientierungswerte.",
+        "data": {
+          "volume_correction_factor": "Zustandszahl (optional)",
+          "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
+          "metering_location_id": "Messlokations-ID (33 Zeichen)"
+        }
+      },
+      "manual": {
+        "title": "Manuelle Konfiguration",
+        "data": {
+          "volume_correction_factor": "Zustandszahl (optional)",
+          "manual_calorific_value": "Brennwert (kWh/m³)"
+        }
+      }
+    },
+    "error": {
+      "invalid_number": "Ungültiger Zahlenwert.",
+      "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
+      "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
+      "no_data": "Keine Monatswerte verfügbar."
+    },
+    "abort": {
+      "already_configured": "Messlokation bereits konfiguriert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Berechnungsparameter",
+        "data": {
+          "volume_correction_factor": "Zustandszahl (optional)",
+          "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
+          "manual_calorific_value": "Brennwert (kWh/m³)"
+        }
+      }
+    },
+    "error": {
+      "invalid_number": "Ungültiger Zahlenwert.",
+      "invalid_identifier": "33 Zeichen, beginnend mit DE, erforderlich.",
+      "cannot_connect": "Abruf beim Netzbetreiber fehlgeschlagen.",
+      "no_data": "Keine Monatswerte verfügbar."
+    }
+  },
+  "selector": {
+    "provider": {
+      "options": {
+        "inetz": "inetz GmbH",
+        "manual": "Manuell"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "calorific_value": {
+        "name": "Brennwert"
+      },
+      "reference_month": {
+        "name": "Bezugsmonat"
+      },
+      "data_status": {
+        "name": "Datenstatus",
+        "state": {
+          "provisional": "Vormonatswert (vorläufig)",
+          "outdated": "Älterer Monatswert",
+          "cached": "Zwischengespeichert",
+          "manual": "Manuell",
+          "manual_fallback": "Manueller Ersatzwert"
+        }
+      },
+      "last_success": {
+        "name": "Letzte erfolgreiche Abfrage"
+      },
+      "volume_correction_factor": {
+        "name": "Zustandszahl"
+      },
+      "conversion_factor": {
+        "name": "Umrechnungsfaktor"
+      }
+    }
+  }
+}

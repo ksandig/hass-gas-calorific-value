@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select network operator",
+        "data": {
+          "name": "Name",
+          "provider": "Network operator"
+        }
+      },
+      "inetz": {
+        "title": "Configure inetz",
+        "description": "The metering location ID is sent to inetz only to retrieve data. Monthly calorific values are indicative.",
+        "data": {
+          "volume_correction_factor": "Volume correction factor (optional)",
+          "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
+          "metering_location_id": "Metering location ID (33 characters)"
+        }
+      },
+      "manual": {
+        "title": "Manual configuration",
+        "data": {
+          "volume_correction_factor": "Volume correction factor (optional)",
+          "manual_calorific_value": "Calorific value (kWh/m³)"
+        }
+      }
+    },
+    "error": {
+      "invalid_number": "Invalid numeric value.",
+      "invalid_identifier": "33 characters starting with DE required.",
+      "cannot_connect": "Could not retrieve data from the network operator.",
+      "no_data": "No monthly values available."
+    },
+    "abort": {
+      "already_configured": "Metering location already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Calculation parameters",
+        "data": {
+          "volume_correction_factor": "Volume correction factor (optional)",
+          "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
+          "manual_calorific_value": "Calorific value (kWh/m³)"
+        }
+      }
+    },
+    "error": {
+      "invalid_number": "Invalid numeric value.",
+      "invalid_identifier": "33 characters starting with DE required.",
+      "cannot_connect": "Could not retrieve data from the network operator.",
+      "no_data": "No monthly values available."
+    }
+  },
+  "selector": {
+    "provider": {
+      "options": {
+        "inetz": "inetz GmbH",
+        "manual": "Manual"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "calorific_value": {
+        "name": "Calorific value"
+      },
+      "reference_month": {
+        "name": "Reference month"
+      },
+      "data_status": {
+        "name": "Data status",
+        "state": {
+          "provisional": "Previous month (provisional)",
+          "outdated": "Older monthly value",
+          "cached": "Cached",
+          "manual": "Manual",
+          "manual_fallback": "Manual fallback"
+        }
+      },
+      "last_success": {
+        "name": "Last successful fetch"
+      },
+      "volume_correction_factor": {
+        "name": "Volume correction factor"
+      },
+      "conversion_factor": {
+        "name": "Conversion factor"
+      }
+    }
+  }
+}
