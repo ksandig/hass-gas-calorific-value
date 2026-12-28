@@ -915,3 +915,13 @@ async def test_inflight_quality_rejected_after_reload(
     finally:
         release.set()
         await client.close()
+
+
+async def test_packaged_analysis_card_http(hass_client, meter_entry):
+    """The integration serves only its bundled resource, without user data."""
+    client = await hass_client()
+    response = await client.get("/gas_calorific_value/analysis-card.js")
+    assert response.status == 200
+    assert "javascript" in response.headers["Content-Type"]
+    assert "gas-calorific-analysis-card" in await response.text()
+    assert (await client.get("/gas_calorific_value/manifest.json")).status == 404

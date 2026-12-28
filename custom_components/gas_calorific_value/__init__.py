@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -27,6 +30,15 @@ PLATFORMS = [Platform.SENSOR]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register read-only analysis commands once, independently of entries."""
     async_register_commands(hass)
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                "/gas_calorific_value/analysis-card.js",
+                str(Path(__file__).parent / "frontend" / "analysis-card.js"),
+                cache_headers=False,
+            )
+        ]
+    )
     return True
 
 

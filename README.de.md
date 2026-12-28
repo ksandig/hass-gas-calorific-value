@@ -67,3 +67,6 @@ Voraussetzung: Home Assistant **2025.8.0 oder neuer** und HACS.
 [Fehlersuche und Deinstallation](docs/technical.de.md#fehlersuche-und-deinstallation) · [Netzbetreiber beitragen](CONTRIBUTING.md).
 
 Die Werte dienen der Verbrauchsübersicht, nicht der Gasabrechnung. Bestehende Zähler und ihre Statistiken bleiben unverändert. Unabhängiges Projekt.
+
+
+Optionales Analyse-Dashboard: [Installation und Bedienung](docs/analysis-dashboard.md).

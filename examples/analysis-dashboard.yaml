@@ -1,0 +1,8 @@
+# Optional dedicated Lovelace dashboard. Add the bundled JavaScript resource first.
+views:
+  - title: Gas Analysis
+    path: gas-analysis
+    icon: mdi:chart-box-outline
+    type: panel
+    cards:
+      - type: custom:gas-calorific-analysis-card

@@ -27,3 +27,20 @@ jobs:
       - run: ruff format --check custom_components tests
       - run: python -m pytest -q --disable-socket --allow-unix-socket --cov=custom_components.gas_calorific_value --cov-report=term-missing --cov-fail-under=90
       - run: python -m compileall -q custom_components
+      - uses: actions/setup-node@v4
+        if: matrix.ha == '2025.8.0'
+        with:
+          node-version: '24'
+      - if: matrix.ha == '2025.8.0'
+        run: node --test tests/frontend/analysis-card.test.mjs
+      - if: matrix.ha == '2025.8.0'
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          python tests/frontend/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.ha == '2025.8.0'
+        with:
+          name: analysis-dashboard-preview
+          path: frontend-preview/*.png
+          if-no-files-found: ignore

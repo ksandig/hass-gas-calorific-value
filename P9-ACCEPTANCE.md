@@ -497,3 +497,73 @@ read-only behavior, permission denial, shared concurrency, range validation,
 reload guards and unchanged source/owned statistics. The diagnostic display,
 chart rendering and export still need to be delivered with the optional
 packaged dashboard; no stable release or catalog submission changes.
+
+## P9.7 — Optional frontend and local export (implemented)
+
+The integration ships a dependency-free ES module in its own directory,
+`frontend/analysis-card.js`, served from the fixed
+`/gas_calorific_value/analysis-card.js` URL through HA's async HTTP static
+path API (no cache headers). The HTTP dependency is explicit. Only the
+bundled JavaScript is exposed, not HA data or an integration directory.
+The administrator manually adds the resource as a JavaScript module and
+optionally creates the dedicated panel dashboard from
+`examples/analysis-dashboard.yaml` or inserts `custom:gas-calorific-analysis-card`
+into any dashboard. No automatic registration/change of dashboards/resources,
+no external dependencies or separate HACS repository. The stable examples,
+configuration, statistics and HACS metadata are untouched.
+
+The card has three views, a service selector filtered by the existing API,
+HA locale (DE/EN; English fallback) and theme colors, a responsive layout,
+keyboard-accessible native controls, and text/table alternatives to charts.
+
+- Consumption & costs: inclusive dates, quick calendar presets, optional
+  independent reference dates, day/week/month/year chart buckets, selectable
+  m³/kWh/net/gross metrics, independent summary totals, work/base/VAT and
+  price-basis distinctions. Comparison charts share scale, not dates.
+- Invoice: separate invoice dates and optional reported totals, net/gross
+  component amounts and explicit currency, up to 60 separately entered
+  sections per bill, readings, billed factors and reading types. Show measured
+  and billed references, deviations, status and section/formula checks.
+  Decimal comma or point accepted without grouping. Inputs are temporary;
+  changing services or leaving the card clears them. No billing data persisted.
+- Quality: quantity and pricing coverage separately, issue intervals and
+  individual negative transitions, timezone-aware interval times and UTC
+  source timestamps. Truncation is explicit; no correction action.
+
+Null is shown as a dash; zero stays zero. Estimated and known-only values are
+marked differently, and the API's missing/incomplete/stale/ongoing contract
+is retained. A user-triggered calculation (not each HA state update) uses
+`hass.callWS` with existing permissions; no custom admin restriction or
+credentials handled by card. Token checks discard superseded responses,
+including after editing inputs, tab/service changes, disconnect or auth
+context change. Loading/validation/error states do not retain misleading
+exports for a changed input. No external calls or scripts. User-provided
+labels are rendered as text, not HTML.
+
+Explicit local CSV and JSON exports are per selected view. JSON includes
+complete returned data except entry ID and an export schema version. CSV
+uses a UTF-8 BOM, semicolon delimiter, decimal point, empty unknown fields,
+explicit quality data, quoted cells and spreadsheet formula protection for
+strings. Overview includes both server-calculated summaries and point rows;
+invoice includes reference comparisons; quality includes interval and event
+information. Downloads are explicitly initiated, may contain private
+consumption/entered bill figures, and are not an import/backup mechanism.
+
+The installation/removal guide is in `docs/analysis-dashboard.md` (DE/EN).
+No pre-release yet: P9.8 includes practical HA-Test install, dashboard
+visibility, mobile/desktop testing and downgrade, and versioned beta
+publication after the relevant CI gates. Stable main/tag and HACS PR remain
+untouched. No prediction of future consumption or support for advance
+payments/credits at this phase.
+
+### P9.7 acceptance
+
+Automated HTTP test verifies the bundled JavaScript is available while other
+component files are not served. JavaScript tests cover local dates, input
+validation, zero/null/estimates and CSV injection/escaping. An additional
+Chromium smoke test using only synthetic backend responses is wired into the
+HA 2025.8 CI job and exercises both languages, views, chart/compare, invoice,
+diagnosis, CSV/JSON downloads, mobile width, errors, service switching and
+console errors. Local Python and JS tests must pass; local browser availability
+is not assumed. Real HA frontend rendering and install/rollback are separate
+practical acceptance gates in P9.8.

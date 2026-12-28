@@ -67,3 +67,6 @@ Requires Home Assistant **2025.8.0 or newer** and HACS.
 [Troubleshooting and removal](docs/technical.md#troubleshooting-and-removal) · [Contribute a provider](CONTRIBUTING.md).
 
 Values and costs are estimates, not a supplier bill. The existing meter and its statistics are never modified. Independent project, not affiliated with any network operator or Home Assistant.
+
+
+Optional analysis dashboard: [installation and usage](docs/analysis-dashboard.md).
