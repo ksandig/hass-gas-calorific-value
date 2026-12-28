@@ -59,16 +59,28 @@
       },
       "netze_bw": {
         "title": "Netze BW konfigurieren",
-        "description": "Die Adresse der Verbrauchsstelle wird zur Brennwertabfrage direkt an Netze BW übertragen. Bitte die Schreibweise aus dem öffentlichen Rechner verwenden. Die Zustandszahl Ihrer Gasabrechnung bleibt separat erforderlich. Die Angaben aus dem Adressrechner sind rechtlich nicht bindend.",
+        "description": "Ermittelter Ort: **{postal_code} {city}**. Suchen Sie Ihre Straße in der offiziellen Straßenliste und ergänzen Sie die Hausnummer. Die Adresse wird zur Brennwertabfrage direkt an Netze BW übertragen. Die Zustandszahl Ihrer Gasabrechnung bleibt separat erforderlich. Die Angaben aus dem Adressrechner sind rechtlich nicht bindend.",
         "data": {
-          "postal_code": "Postleitzahl",
-          "city": "Ort",
           "street": "Straße",
           "house_number": "Hausnummer",
           "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
           "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
           "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
+        }
+      },
+      "netze_bw_postal": {
+        "title": "Netze BW – Postleitzahl",
+        "description": "Die PLZ wird direkt an den öffentlichen Adressdienst von Netze BW übertragen. Der Ort wird automatisch ermittelt; bei mehreren Orten folgt eine Auswahl.",
+        "data": {
+          "postal_code": "Postleitzahl"
+        }
+      },
+      "netze_bw_city": {
+        "title": "Netze BW – Ort auswählen",
+        "description": "Für die PLZ {postal_code} sind mehrere Orte verfügbar. Wählen Sie den Ort Ihrer Verbrauchsstelle.",
+        "data": {
+          "city": "Ort"
         }
       }
     },
@@ -82,7 +94,11 @@
       "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden.",
       "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen.",
       "invalid_district": "Bitte einen gültigen Brennwertbezirk angeben.",
-      "invalid_address": "Bitte eine vollständige gültige Adresse eingeben."
+      "invalid_address": "Bitte eine vollständige gültige Adresse eingeben.",
+      "invalid_postal_code": "Bitte eine fünfstellige Postleitzahl eingeben.",
+      "address_choices_not_found": "Keine passenden Adressdaten bei Netze BW gefunden.",
+      "invalid_city": "Bitte einen Ort aus der Liste auswählen.",
+      "invalid_street": "Bitte eine Straße aus der Liste auswählen."
     },
     "abort": {
       "already_configured": "Lokation bereits konfiguriert."

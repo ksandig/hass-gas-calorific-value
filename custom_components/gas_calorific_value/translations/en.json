@@ -59,16 +59,28 @@
       },
       "netze_bw": {
         "title": "Configure Netze BW",
-        "description": "The supply address is sent directly to Netze BW to retrieve calorific values. Use the spelling from the public calculator. The correction factor from your gas bill is still required separately. Address-based results are not legally binding.",
+        "description": "Resolved city: **{postal_code} {city}**. Search for your street in the official street list and enter the house number. The address is sent directly to Netze BW to retrieve calorific values. The correction factor from your gas bill is still required separately. Address-based results are not legally binding.",
         "data": {
-          "postal_code": "Postal code",
-          "city": "City",
           "street": "Street",
           "house_number": "House number",
           "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
           "gas_meter": "Gas meter (m³, required when converting)",
           "energy_conversion_enabled": "Convert gas consumption to kWh"
+        }
+      },
+      "netze_bw_postal": {
+        "title": "Netze BW – postal code",
+        "description": "The postal code is sent directly to the public Netze BW address service. The city is determined automatically; if there are multiple cities, select one in the next step.",
+        "data": {
+          "postal_code": "Postal code"
+        }
+      },
+      "netze_bw_city": {
+        "title": "Netze BW – select city",
+        "description": "Several cities are available for postal code {postal_code}. Select the city of your supply address.",
+        "data": {
+          "city": "City"
         }
       }
     },
@@ -82,7 +94,11 @@
       "unknown_identifier": "Identifier not found in the published mapping.",
       "invalid_provider": "Select a network operator from the list.",
       "invalid_district": "Specify a valid calorific value district.",
-      "invalid_address": "Enter a complete valid supply address."
+      "invalid_address": "Enter a complete valid supply address.",
+      "invalid_postal_code": "Enter a five-digit postal code.",
+      "address_choices_not_found": "No matching address data found at Netze BW.",
+      "invalid_city": "Select a city from the list.",
+      "invalid_street": "Select a street from the list."
     },
     "abort": {
       "already_configured": "Location already configured."

@@ -105,8 +105,12 @@ verify the historical assignment before interpreting backfilled values.
 
 ## P6.4b — Netze BW
 
-Enter the supply address using the spelling accepted by the
-[public calculator](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft).
+Enter and confirm the postal code. The official address service used by the
+[public calculator](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft)
+resolves the city, with a choice if multiple cities are returned. Select the
+street from the searchable official list and enter the house number. Unknown
+cities and streets are rejected. If address lookup is temporarily unavailable,
+retry; an unverified address is not created.
 The configured address is stored in the Home Assistant entry and transmitted
 to the operator's official JSON API. It is not included in GCV diagnostics
 or automatic entity/device names. The public browser configuration is read

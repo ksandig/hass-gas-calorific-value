@@ -8,6 +8,7 @@ import json
 import re
 import unicodedata
 from time import monotonic
+from urllib.parse import quote
 
 import aiohttp
 
@@ -20,6 +21,9 @@ CATALOG = (
 )
 SERVICE = "https://api.netze-bw.de/bvoeservice/v1"
 PRODUCT = "https://api.netze-bw.de/core/product/v1"
+ADDRESS_SERVICE = "https://api.netze-bw.de/addressservice/v2"
+MAX_ADDRESS_JSON = 1024 * 1024
+MAX_ADDRESS_OPTIONS = 5000
 FIELDS = ("postalCode", "city", "street", "houseNumber")
 FORM_FIELDS = dict(
     zip(("postal_code", "city", "street", "house_number"), FIELDS, strict=True)
@@ -60,8 +64,8 @@ def identifier_from_form(values: dict) -> str:
     )
 
 
-def parse_catalog(raw: bytes) -> str:
-    """Extract the public browser subscription key; never execute Javascript."""
+def _catalog_settings(raw: bytes) -> dict:
+    """Parse settings from the public app configuration without executing it."""
     try:
         matches = re.findall(
             r"\bsettings\s*:\s*(\[.*?\])", raw.decode("utf-8-sig"), re.S
@@ -71,19 +75,108 @@ def parse_catalog(raw: bytes) -> str:
         settings = json.loads(matches[0])
         pairs = [(item["key"], item["value"]) for item in settings]
         values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError
+        return values
+    except (ValueError, KeyError, TypeError, UnicodeError):
+        raise ProviderError("Invalid public app configuration") from None
+
+
+def _subscription_key(value) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", value):
+        raise ProviderError("Invalid public app configuration")
+    return value
+
+
+def parse_catalog(raw: bytes) -> str:
+    """Extract the public browser subscription key; never execute Javascript."""
+    values = _catalog_settings(raw)
+    try:
         if (
-            len(values) != len(pairs)
-            or values["BVOE_SERVICE_URL"] != SERVICE
+            values["BVOE_SERVICE_URL"] != SERVICE
             or values["PRODUCT_SERVICE_URL"] != PRODUCT
             or values["PRODUCT_SERVICE_API_ND_SOURCE"] != "netzebw"
         ):
             raise ValueError
-        key = values["BVOE_API_KEY"]
-        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,128}", key):
-            raise ValueError
-        return key
+        return _subscription_key(values["BVOE_API_KEY"])
     except (ValueError, KeyError, TypeError, UnicodeError):
         raise ProviderError("Invalid public app configuration") from None
+
+
+def parse_address_catalog(raw: bytes) -> str:
+    values = _catalog_settings(raw)
+    if values.get("ADDRESS_SERVICE_BASEURL") != ADDRESS_SERVICE:
+        raise ProviderError("Invalid public address service configuration")
+    return _subscription_key(values.get("ADDRESS_SERVICE_API_KEY"))
+
+
+def valid_postal_code(value: str) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9]{5}", value) is not None
+
+
+def _address_labels(payload, field, postal_code=None) -> list[str]:
+    """Accept only a bounded, well-formed list of canonical official labels."""
+    if not isinstance(payload, list) or len(payload) > MAX_ADDRESS_OPTIONS:
+        raise ProviderError("Invalid address choices")
+    labels = set()
+    for item in payload:
+        if not isinstance(item, dict):
+            raise ProviderError("Invalid address choices")
+        if postal_code is not None and item.get("PostalCode") != postal_code:
+            raise ProviderError("Address postal code mismatch")
+        value = item.get(field)
+        if (
+            not isinstance(value, str)
+            or not 1 <= len(value) <= 120
+            or not value.strip()
+            or any(unicodedata.category(c).startswith("C") for c in value)
+        ):
+            raise ProviderError("Invalid address choices")
+        labels.add(value)
+    if not labels:
+        raise UnknownIdentifier("No address choices found")
+    return sorted(labels, key=lambda value: (value.casefold(), value))
+
+
+class AddressLookup:
+    """Read-only official city/street lookup, scoped to a single config flow."""
+
+    def __init__(self, session):
+        self._session = session
+        self._key = None
+        self._key_time = 0.0
+
+    async def _get(self, path):
+        if self._key is None or monotonic() - self._key_time > 300:
+            self._key = parse_address_catalog(
+                await download(self._session, CATALOG, MAX_JSON)
+            )
+            self._key_time = monotonic()
+        return await request_json(
+            self._session,
+            "GET",
+            ADDRESS_SERVICE + path,
+            headers={"Ocp-Apim-Subscription-Key": self._key},
+            max_json=MAX_ADDRESS_JSON,
+            not_found_is_unknown=True,
+        )
+
+    async def cities(self, postal_code):
+        if not valid_postal_code(postal_code):
+            raise UnknownIdentifier("Invalid postal code")
+        return _address_labels(
+            await self._get(f"/cities/{postal_code}/politicalDistricts"),
+            "City",
+            postal_code,
+        )
+
+    async def streets(self, postal_code, city):
+        if not valid_postal_code(postal_code) or not isinstance(city, str) or not city:
+            raise UnknownIdentifier("Invalid address")
+        return _address_labels(
+            await self._get(f"/streets/{postal_code}/{quote(city, safe='')}"),
+            "StreetName",
+        )
 
 
 def _identity(value: str) -> str:
@@ -134,7 +227,9 @@ def month_dates(month):
     return f"{year:04d}-{number:02d}-01", f"{year:04d}-{number:02d}-{last:02d}"
 
 
-async def request_json(session, method, url, **kwargs):
+async def request_json(
+    session, method, url, *, max_json=MAX_JSON, not_found_is_unknown=False, **kwargs
+):
     try:
         async with session.request(
             method,
@@ -145,10 +240,12 @@ async def request_json(session, method, url, **kwargs):
         ) as response:
             if response.status in (429, 502, 503, 504):
                 raise ProviderUnavailable("Provider temporarily unavailable")
+            if response.status == 404 and not_found_is_unknown:
+                raise UnknownIdentifier("No address choices found")
             raw = bytearray()
             async for chunk in response.content.iter_chunked(8192):
                 raw.extend(chunk)
-                if len(raw) > MAX_JSON:
+                if len(raw) > max_json:
                     raise ProviderError("Provider response too large")
             try:
                 payload = json.loads(raw)

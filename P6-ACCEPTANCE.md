@@ -233,10 +233,39 @@ is subject to visual acceptance.
 | P6.5f | Public HTML: wesernetz, SWM Magdeburg, Stade, Eichstätt, Bad Salzuflen | Appropriate district or no identifier, values agree with official source |
 | P6.5g | Workbook/hybrid: Mainzer Netze, Netz Leipzig, enm | Correct district choices/number; historical coverage and missing months as documented |
 | P6.5h | PDF/hybrid: Bonn-Netz, Neuss, SWE Erfurt Netz | Correct district; documented transition gaps and monthly billing values |
-| P6.5i | Netze BW address, authorized public municipal example | Four fields, manual correction factor, no MaLo field; November 2026 = 11.520 if still reference month |
+| P6.5i | Netze BW address, authorized public municipal example | Postal code confirms city, searchable official street list, house number, manual correction factor, no MaLo field; November 2026 = 11.520 if still reference month |
 | P6.5j | Conversion with designated test meter | 24-month backfill (when published); correct energy/factor/cost; source meter statistics remain unchanged |
 | P6.5k | Offline/invalid source, fallback and restart | Cache survives, no invented values, diagnostic sections stay sanitized |
 | P6.5l | Dashboard/release readiness review | Existing cards and nostalgic meter remain intact; documentation matches supported modes |
 
 No P7 release tag, catalogue submission or production installation before
 project-lead approval. MaLo mode is not a P6.5 acceptance requirement.
+
+
+## P6.5b — Netze BW dependent address selection
+
+The released HA config flow accepts input only on form submission; there is
+no native per-keystroke backend callback for a dependent selector. Use a staged
+native flow instead of custom frontend injection:
+
+1. Enter and confirm a five-digit postal code.
+2. Resolve and deduplicate official city names via the public address service
+   (`/cities/{postalCode}/politicalDistricts`). Automatically use the unique city,
+   otherwise show a city choice.
+3. Fetch official street names via `/streets/{postalCode}/{city}`. Search and
+   select a canonical name; the currently required native custom-value mode
+   is strictly validated against the returned list.
+4. Enter the house number and calculation settings. Existing final address
+   validation, provider responsibility, fallback after address selection and
+   persisted address format remain unchanged.
+
+The official public municipal example returned one distinct city, 355 street
+records, and the same three matches for "mar" as the website; a nonexistent
+postal code returned HTTP 404. No personal address data or keys were stored
+in the repository. Lookup failure remains at the relevant lookup step for retry;
+a replacement calorific value does not bypass the new address choice validation.
+
+Practical HA-Test: verify automatic city, multiple-city selection if available,
+street search with substring, rejected free text, unknown postal code, retained
+selection after house-number validation failure, cancellation/reopening and
+successful final setup. Existing Netze BW entries must reload unchanged.

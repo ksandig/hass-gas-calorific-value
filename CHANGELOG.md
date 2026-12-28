@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0 — Unreleased (P6.1–P6.5 development)
+- Netze BW address wizard: postal code resolves city, searchable official street list, strict choice validation; no manual spelling of resolved city/street.
 - Provider selector starts visually blank with a small native label; empty, omitted or unsupported selection rejected; searchable native picker on HA 2026.12, Manual last.
 - Netze BW: verified public address-based monthly API, explicit address consent text, address matching and network responsibility validation, bounded requests and short-lived browser configuration. Fourteen automatic operators plus Manual.
 - Energienetze Mittelrhein (monthly XLSX worksheets; numeric district, including temporarily unnamed monthly sheets). Thirteen automatic operators plus Manual at P6.4.

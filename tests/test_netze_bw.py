@@ -163,3 +163,69 @@ async def test_wrong_operator():
         pytest.raises(UnknownIdentifier),
     ):
         await provider.fetch("202611", "202611")
+
+
+def address_catalog(base=bw.ADDRESS_SERVICE):
+    return (
+        "var app={settings:"
+        + json.dumps(
+            [
+                {"key": "ADDRESS_SERVICE_API_KEY", "value": KEY},
+                {"key": "ADDRESS_SERVICE_BASEURL", "value": base},
+            ]
+        )
+        + "}"
+    ).encode()
+
+
+async def test_address_lookup_canonical_choices_and_key_reuse():
+    lookup = bw.AddressLookup(None)
+
+    async def request(session, method, url, **kwargs):
+        assert method == "GET"
+        assert kwargs["headers"]["Ocp-Apim-Subscription-Key"] == KEY
+        assert kwargs["not_found_is_unknown"]
+        if url == bw.ADDRESS_SERVICE + "/cities/12345/politicalDistricts":
+            return [
+                {"City": "Teststadt am Fluss", "PostalCode": "12345"},
+                {"City": "Andere Stadt", "PostalCode": "12345"},
+                {"City": "Teststadt am Fluss", "PostalCode": "12345"},
+            ]
+        assert url == bw.ADDRESS_SERVICE + "/streets/12345/Teststadt%20am%20Fluss"
+        return [
+            {"StreetName": "Teststraße"},
+            {"StreetName": "Am Markt"},
+            {"StreetName": "Am Markt"},
+        ]
+
+    with (
+        patch.object(
+            bw, "download", new=AsyncMock(return_value=address_catalog())
+        ) as catalog,
+        patch.object(bw, "request_json", new=AsyncMock(side_effect=request)) as req,
+    ):
+        assert await lookup.cities("12345") == ["Andere Stadt", "Teststadt am Fluss"]
+        assert await lookup.streets("12345", "Teststadt am Fluss") == [
+            "Am Markt",
+            "Teststraße",
+        ]
+        with pytest.raises(UnknownIdentifier):
+            await lookup.cities("../123")
+        assert catalog.await_count == 1
+        assert req.await_count == 2
+
+
+def test_address_lookup_rejects_bad_catalog_or_payload():
+    with pytest.raises(ProviderError):
+        bw.parse_address_catalog(address_catalog("https://example.invalid"))
+    for payload in (
+        {},
+        [{"City": "Teststadt", "PostalCode": "99999"}],
+        [{"City": None, "PostalCode": "12345"}],
+        [{"City": " ", "PostalCode": "12345"}],
+        [{"City": "Test\nStadt", "PostalCode": "12345"}],
+    ):
+        with pytest.raises(ProviderError):
+            bw._address_labels(payload, "City", "12345")
+    with pytest.raises(UnknownIdentifier):
+        bw._address_labels([], "StreetName")

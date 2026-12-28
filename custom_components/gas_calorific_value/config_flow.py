@@ -40,7 +40,7 @@ from .providers import (
     ProviderUnavailable,
     UnknownIdentifier,
 )
-from .providers.netze_bw import FORM_FIELDS, identifier_from_form
+from .providers.netze_bw import AddressLookup, identifier_from_form, valid_postal_code
 from .providers.registry import PROVIDERS, create_provider, provider_choices
 from .tariffs import Tariff, TariffBook, TariffError
 
@@ -130,7 +130,7 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if provider == PROVIDER_MANUAL:
                     return await self.async_step_manual()
                 if provider == "netze_bw":
-                    return await self.async_step_netze_bw()
+                    return await self.async_step_netze_bw_postal()
                 if PROVIDERS[provider].public:
                     return await self.async_step_public()
                 return await self.async_step_remote()
@@ -164,6 +164,76 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_remote(self, user_input=None):
         return await self._remote_form(self._provider, "remote", user_input)
 
+    async def async_step_netze_bw_postal(self, user_input=None):
+        errors = {}
+        postal_code = ""
+        if user_input is not None:
+            postal_code = user_input["postal_code"].strip()
+            if not valid_postal_code(postal_code):
+                errors["postal_code"] = "invalid_postal_code"
+            else:
+                self._bw_lookup = AddressLookup(async_get_clientsession(self.hass))
+                try:
+                    self._bw_cities = await self._bw_lookup.cities(postal_code)
+                    self._bw_postal_code = postal_code
+                    if len(self._bw_cities) == 1:
+                        self._bw_city = self._bw_cities[0]
+                        self._bw_streets = await self._bw_lookup.streets(
+                            postal_code, self._bw_city
+                        )
+                        return await self.async_step_netze_bw()
+                    return await self.async_step_netze_bw_city()
+                except UnknownIdentifier:
+                    errors["postal_code"] = "address_choices_not_found"
+                except ProviderError:
+                    errors["base"] = "cannot_connect"
+        return self.async_show_form(
+            step_id="netze_bw_postal",
+            data_schema=vol.Schema(
+                {vol.Required("postal_code", default=postal_code): str}
+            ),
+            errors=errors,
+            last_step=False,
+        )
+
+    async def async_step_netze_bw_city(self, user_input=None):
+        errors = {}
+        selected = _PROVIDER_PLACEHOLDER
+        if user_input is not None:
+            selected = user_input.get("city")
+            if selected not in self._bw_cities:
+                selected = _PROVIDER_PLACEHOLDER
+                errors["city"] = "invalid_city"
+            else:
+                try:
+                    self._bw_streets = await self._bw_lookup.streets(
+                        self._bw_postal_code, selected
+                    )
+                    self._bw_city = selected
+                    return await self.async_step_netze_bw()
+                except UnknownIdentifier:
+                    errors["city"] = "address_choices_not_found"
+                except ProviderError:
+                    errors["base"] = "cannot_connect"
+        return self.async_show_form(
+            step_id="netze_bw_city",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("city", default=selected): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[_PROVIDER_PLACEHOLDER, *self._bw_cities],
+                            mode=SelectSelectorMode.DROPDOWN,
+                            sort=False,
+                            custom_value=True,
+                        )
+                    )
+                }
+            ),
+            description_placeholders={"postal_code": self._bw_postal_code},
+            errors=errors,
+            last_step=False,
+        )
+
     async def async_step_netze_bw(self, user_input=None):
         return await self._remote_form("netze_bw", "netze_bw", user_input)
 
@@ -178,7 +248,17 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             options, errors = _parse_options(user_input, provider)
             try:
                 if field == CONF_ADDRESS:
-                    identifier = identifier_from_form(user_input)
+                    if user_input.get("street") not in self._bw_streets:
+                        errors["street"] = "invalid_street"
+                        identifier = None
+                    else:
+                        identifier = identifier_from_form(
+                            {
+                                **user_input,
+                                "postal_code": self._bw_postal_code,
+                                "city": self._bw_city,
+                            }
+                        )
                 elif spec.districts:
                     # Use readable UI labels but stable stored district keys.
                     labels = {label: key for key, label in spec.districts.items()}
@@ -238,15 +318,28 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
         fields = {}
         if field == CONF_ADDRESS:
+            selected = (user_input or {}).get("street")
             fields.update(
                 {
                     vol.Required(
-                        key,
-                        description={"suggested_value": user_input[key]}
-                        if user_input and key in user_input
+                        "street",
+                        default=selected
+                        if selected in self._bw_streets
+                        else _PROVIDER_PLACEHOLDER,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[_PROVIDER_PLACEHOLDER, *self._bw_streets],
+                            mode=SelectSelectorMode.DROPDOWN,
+                            sort=False,
+                            custom_value=True,
+                        )
+                    ),
+                    vol.Required(
+                        "house_number",
+                        description={"suggested_value": user_input["house_number"]}
+                        if user_input and "house_number" in user_input
                         else None,
-                    ): str
-                    for key in FORM_FIELDS
+                    ): str,
                 }
             )
         elif field:
@@ -270,6 +363,12 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id=step_id,
             data_schema=vol.Schema({**fields, **_numeric_schema(provider, user_input)}),
+            description_placeholders={
+                "postal_code": self._bw_postal_code,
+                "city": self._bw_city,
+            }
+            if field == CONF_ADDRESS
+            else None,
             errors=errors,
         )
 

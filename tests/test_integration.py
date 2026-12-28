@@ -1039,28 +1039,72 @@ async def test_public_enm_numeric_district(hass):
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_netze_bw_address_flow(hass):
+async def _start_netze_bw(hass):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "BW test", "provider": "Netze BW"}
     )
+    assert result["step_id"] == "netze_bw_postal"
+    assert {str(k) for k in result["data_schema"].schema} == {"postal_code"}
+    return result
+
+
+async def test_netze_bw_address_flow(hass):
+    result = await _start_netze_bw(hass)
+    with (
+        patch(
+            "custom_components.gas_calorific_value.providers.netze_bw.AddressLookup.cities",
+            new=AsyncMock(return_value=["Teststadt"]),
+        ) as cities,
+        patch(
+            "custom_components.gas_calorific_value.providers.netze_bw.AddressLookup.streets",
+            new=AsyncMock(return_value=["Teststraße", "Andere Straße"]),
+        ) as streets,
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"postal_code": "bad"}
+        )
+        assert result["errors"] == {"postal_code": "invalid_postal_code"}
+        cities.assert_not_awaited()
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"postal_code": "12345"}
+        )
+        cities.assert_awaited_once_with("12345")
+        streets.assert_awaited_once_with("12345", "Teststadt")
     assert result["step_id"] == "netze_bw"
-    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
-    assert {"postal_code", "city", "street", "house_number"} <= set(fields)
-    assert "market_location_id" not in fields
-    options = {
-        "postal_code": "bad",
+    assert result["description_placeholders"] == {
+        "postal_code": "12345",
         "city": "Teststadt",
-        "street": "Teststraße",
+    }
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert {"street", "house_number"} <= set(fields)
+    assert not {"postal_code", "city", "market_location_id"} & set(fields)
+    assert fields["street"].config["custom_value"] is True
+    assert fields["street"].config["options"] == [
+        "\u00a0",
+        "Teststraße",
+        "Andere Straße",
+    ]
+    options = {
+        "street": "Teststraßee",
         "house_number": "1",
         "volume_correction_factor": "0.95",
         "energy_conversion_enabled": False,
     }
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], options)
-    assert result["errors"] == {"base": "invalid_address"}
-    options["postal_code"] = "12345"
+    with patch(
+        "custom_components.gas_calorific_value.providers.netze_bw.NetzeBwProvider.fetch",
+        new=AsyncMock(),
+    ) as fetch:
+        for invalid in ("Teststraßee", "", "\u00a0"):
+            options["street"] = invalid
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], options
+            )
+            assert result["errors"] == {"street": "invalid_street"}
+        fetch.assert_not_awaited()
+    options["street"] = "Teststraße"
     with patch(
         "custom_components.gas_calorific_value.providers.netze_bw.NetzeBwProvider.fetch",
         new=AsyncMock(side_effect=UnknownIdentifier("Unknown")),
@@ -1082,8 +1126,70 @@ async def test_netze_bw_address_flow(hass):
         entry = result["result"]
         assert entry.data["provider"] == "netze_bw"
         assert entry.title == "BW test"
-        assert entry.runtime_data.data.value == 11.5
+        from json import loads
+
+        assert loads(entry.data["address"]) == {
+            "postalCode": "12345",
+            "city": "Teststadt",
+            "street": "Teststraße",
+            "houseNumber": "1",
+        }
         diagnostics = await async_get_config_entry_diagnostics(hass, entry)
         assert "Teststraße" not in str(diagnostics)
         assert "12345" not in str(diagnostics)
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_netze_bw_multiple_cities_and_lookup_failure(hass):
+    result = await _start_netze_bw(hass)
+    with (
+        patch(
+            "custom_components.gas_calorific_value.providers.netze_bw.AddressLookup.cities",
+            new=AsyncMock(
+                side_effect=[
+                    UnknownIdentifier("Unknown"),
+                    ProviderUnavailable("Offline"),
+                    ["Teststadt", "Andere Stadt"],
+                ]
+            ),
+        ),
+        patch(
+            "custom_components.gas_calorific_value.providers.netze_bw.AddressLookup.streets",
+            new=AsyncMock(side_effect=[ProviderUnavailable("Offline"), ["Teststraße"]]),
+        ) as streets,
+    ):
+        for error in (
+            {"postal_code": "address_choices_not_found"},
+            {"base": "cannot_connect"},
+        ):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {"postal_code": "12345"}
+            )
+            assert result["step_id"] == "netze_bw_postal"
+            assert result["errors"] == error
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"postal_code": "12345"}
+        )
+        assert result["step_id"] == "netze_bw_city"
+        fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+        assert fields["city"].config["options"] == [
+            "\u00a0",
+            "Teststadt",
+            "Andere Stadt",
+        ]
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"city": "Falsche Stadt"}
+        )
+        assert result["errors"] == {"city": "invalid_city"}
+        streets.assert_not_awaited()
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"city": "Andere Stadt"}
+        )
+        assert result["errors"] == {"base": "cannot_connect"}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"city": "Andere Stadt"}
+        )
+        assert result["step_id"] == "netze_bw"
+        assert result["description_placeholders"]["city"] == "Andere Stadt"
+        assert streets.await_count == 2
+        streets.assert_awaited_with("12345", "Andere Stadt")
