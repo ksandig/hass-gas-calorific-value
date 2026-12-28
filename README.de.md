@@ -40,6 +40,9 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 | [Stadtwerke Stade](https://www.stadtwerke-stade.de/netzinformationen/netzdaten) | Keine Kennung |
 | [Stadtwerke Eichstätt](https://www.stadtwerke-eichstaett.de/netze/gasnetz/gasabrechnung/) | Keine Kennung |
 | [Stadtwerke Bad Salzuflen](https://www.stwbs.de/netze-und-netzanschluss/gasnetz/abrechnungsbrennwerte) | Keine Kennung |
+| [Bonn-Netz](https://www.bonn-netz.de/unser-netz/netzengelte-gas) | Brennwertbezirk |
+| [Stadtwerke Neuss](https://www.stadtwerke-neuss.de/netz/gas) | Brennwertbezirk |
+| [SWE Erfurt Netz](https://www.swe-netz.de/pb/netz/startseite/netzzugang/gasbeschaffenheit) | Brennwertbezirk |
 | Manuell | Eigener Brennwert |
 
 [Weiteren Netzbetreiber vorschlagen](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe.

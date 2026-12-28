@@ -608,19 +608,22 @@ async def test_provider_selector_dropdown(hass):
     )
     fields = {str(k): v for k, v in result["data_schema"].schema.items()}
     assert fields["provider"].config["mode"] == "dropdown"
-    assert fields["provider"].config["custom_value"] is True
+    assert fields["provider"].config["custom_value"] is False
     assert fields["provider"].config["sort"] is False
     assert [
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
+        "Bonn-Netz",
         "inetz GmbH",
         "Mainzer Netze",
         "MITNETZ GAS",
         "Netz Leipzig",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
+        "Stadtwerke Neuss",
         "Stadtwerke Stade",
+        "SWE Erfurt Netz",
         "SWM Magdeburg",
         "wesernetz",
         "Manual",
@@ -629,10 +632,10 @@ async def test_provider_selector_dropdown(hass):
     import voluptuous as vol
 
     assert field.default is vol.UNDEFINED
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
-    )
-    assert result["errors"] == {"provider": "invalid_provider"}
+    with pytest.raises(vol.Invalid):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
+        )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Search", "provider": "Manual"}
     )
@@ -763,13 +766,16 @@ async def test_provider_selector_german(hass):
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
+        "Bonn-Netz",
         "inetz GmbH",
         "Mainzer Netze",
         "MITNETZ GAS",
         "Netz Leipzig",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
+        "Stadtwerke Neuss",
         "Stadtwerke Stade",
+        "SWE Erfurt Netz",
         "SWM Magdeburg",
         "wesernetz",
         "Manuell",
@@ -906,18 +912,42 @@ async def test_public_fallback_and_invalid_publication(hass):
 
 
 @pytest.mark.parametrize(
-    "label, provider, district_label, module",
+    "label, provider, district_label, module, district_id",
     [
-        ("Mainzer Netze", "mainzer_netze", "Gebiet 2 – Nauheim", "mainz.MainzProvider"),
+        (
+            "Mainzer Netze",
+            "mainzer_netze",
+            "Gebiet 2 – Nauheim",
+            "mainz.MainzProvider",
+            "2",
+        ),
         (
             "Netz Leipzig",
             "netz_leipzig",
             "2: Leipzig Zone Meusdorf",
             "leipzig.LeipzigProvider",
+            "2",
+        ),
+        ("Bonn-Netz", "bonn_netz", "Beuel", "bonn.BonnProvider", "beuel"),
+        (
+            "Stadtwerke Neuss",
+            "stadtwerke_neuss",
+            "Übriges Netz",
+            "neuss.NeussProvider",
+            "rest",
+        ),
+        (
+            "SWE Erfurt Netz",
+            "swe_erfurt",
+            "SCHAD – Schaderode",
+            "erfurt.ErfurtProvider",
+            "SCHAD",
         ),
     ],
 )
-async def test_public_xlsx_provider_flow(hass, label, provider, district_label, module):
+async def test_public_file_provider_flow(
+    hass, label, provider, district_label, module, district_id
+):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
@@ -945,6 +975,6 @@ async def test_public_xlsx_provider_flow(hass, label, provider, district_label, 
         assert result["type"] == FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
         entry = result["result"]
-        assert entry.data == {"provider": provider, "district": "2"}
+        assert entry.data == {"provider": provider, "district": district_id}
         assert entry.runtime_data.data.value == 11.5
         assert await hass.config_entries.async_unload(entry.entry_id)

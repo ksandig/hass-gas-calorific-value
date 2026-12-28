@@ -84,3 +84,10 @@ HTML is fetched via HTTPS; table headers, units and months are validated. Blank 
 **Mainzer Netze:** select one of five calorific value districts using the [official area mapping](https://www.mainzer-netze.de/erdgas/netzzugang/brennwerte). Current months are read from HTML, earlier years from the dynamically linked XLSX archive. District 5 is only listed from 2016. Valid HTML values remain available if the archive fails.
 
 **Netz Leipzig:** use the current street directory on the [download page](https://www.netz-leipzig.de/downloads/netznutzung/) to identify the district; no address is entered in GCV. 20 published districts, numbered 1–8 and 10–21. GCV uses the worksheet for the mapping effective since January 2024; older worksheets are intentionally not assigned to a current district. Only explicitly labelled calorific-value columns are imported, not density, CO₂ or published correction factors. The individual correction factor remains configurable.
+
+## P6.3 — Public PDF sources
+
+- **Bonn-Netz:** the current HTML table and linked annual PDF archive supply four H-gas districts. GCV imports the current district mapping from January 2024 onward; older gas-type mappings are not safely interchangeable.
+- **Stadtwerke Neuss:** the linked rolling PDF supplies the Weckhofen/Hoisten/Hammer Brücke H-gas district and the remaining network. In the remaining network, May–July 2025 are not assigned because individual L/H-gas conversion dates are unknown. Other months use the applicable published column.
+- **SWE Erfurt Netz:** the monthly PDF index supplies nine household billing districts (not the GuD plant). For publications through July 2026, the explicitly shared district 01 is used; only the diagonal of the 12-month billing matrix represents individual months. From August 2026 the individual district billing table is used. Network inlet and balancing values are not substituted.
+- PDF processing uses pinned pypdf with no OCR or external binaries. Official links, file sizes, layouts, months and districts are checked; invalid publications preserve cached values. No customer identifiers are needed.

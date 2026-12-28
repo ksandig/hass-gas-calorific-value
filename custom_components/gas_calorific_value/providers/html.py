@@ -6,7 +6,7 @@ import asyncio
 import re
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from time import monotonic
 
@@ -35,6 +35,7 @@ def compact(value: str) -> str:
 class Table:
     heading: str
     rows: list[list[str]]
+    links: list[list[str]] = field(default_factory=list)
 
 
 class Tables(HTMLParser):
@@ -49,6 +50,7 @@ class Tables(HTMLParser):
         self._title: list[str] | None = None
         self._heading = ""
         self._depth = 0
+        self._row_links: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         if tag in {"h1", "h2", "h3", "h4", "h5", "button"} and not self._depth:
@@ -60,8 +62,13 @@ class Tables(HTMLParser):
         elif self._depth == 1:
             if tag == "tr":
                 self._row = []
+                self._row_links = []
             elif tag in {"th", "td"} and self._row is not None:
                 self._cell = []
+            elif tag == "a" and self._row is not None:
+                href = dict(attrs).get("href")
+                if href:
+                    self._row_links.append(href)
             elif tag == "br" and self._cell is not None:
                 self._cell.append(" ")
 
@@ -88,6 +95,7 @@ class Tables(HTMLParser):
             elif tag == "tr" and self._row is not None and self._table is not None:
                 if any(self._row):
                     self._table.rows.append(self._row)
+                    self._table.links.append(self._row_links)
                 self._row = self._cell = None
 
 

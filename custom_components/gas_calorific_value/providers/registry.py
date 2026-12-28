@@ -17,7 +17,11 @@ from ..const import (
 from ..models import normalize_malo, normalize_melo
 from . import Provider
 from .bad_salzuflen import BadSalzuflenProvider
+from .bonn import DISTRICTS as BONN_DISTRICTS
+from .bonn import BonnProvider
 from .eichstaett import EichstaettProvider
+from .erfurt import DISTRICTS as ERFURT_DISTRICTS
+from .erfurt import ErfurtProvider
 from .inetz import InetzProvider
 from .leipzig import DISTRICTS as LEIPZIG_DISTRICTS
 from .leipzig import LeipzigProvider
@@ -26,6 +30,8 @@ from .magdeburg import MagdeburgProvider
 from .mainz import DISTRICTS as MAINZ_DISTRICTS
 from .mainz import MainzProvider
 from .mitnetz import MitnetzProvider
+from .neuss import DISTRICTS as NEUSS_DISTRICTS
+from .neuss import NeussProvider
 from .stade import StadeProvider
 from .wesernetz import DISTRICTS as WESERNETZ_DISTRICTS
 from .wesernetz import WesernetzProvider
@@ -119,6 +125,30 @@ PROVIDERS = {
         LeipzigProvider,
         "Netz Leipzig",
         LEIPZIG_DISTRICTS,
+    ),
+    "bonn_netz": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(BONN_DISTRICTS),
+        "invalid_district",
+        BonnProvider,
+        "Bonn-Netz",
+        BONN_DISTRICTS,
+    ),
+    "stadtwerke_neuss": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(NEUSS_DISTRICTS),
+        "invalid_district",
+        NeussProvider,
+        "Stadtwerke Neuss",
+        NEUSS_DISTRICTS,
+    ),
+    "swe_erfurt": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(ERFURT_DISTRICTS),
+        "invalid_district",
+        ErfurtProvider,
+        "SWE Erfurt Netz",
+        ERFURT_DISTRICTS,
     ),
 }
 

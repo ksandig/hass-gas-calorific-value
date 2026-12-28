@@ -1,6 +1,6 @@
 # P6 — Provider expansion
 
-Target: 13 automatic operators plus Manual. P6.2 provides nine automatic
+Target: 13 automatic operators plus Manual. P6.3 provides twelve automatic
 operators in total; version 0.5.0 is a development build, not a release.
 No changes to existing entry IDs, entity/statistic IDs, gas meter statistics,
 energy/tariff calculations, or manual mode. Selector placeholder work is
@@ -89,3 +89,20 @@ factor columns are intentionally not used in place of the user's factor.
   and confirm correct district labels and independent entries.
 - Check year rollover, cached values after reload, and existing tariffs.
 - Ensure no address, MaLo or MeLo is required; no new dependencies.
+
+## P6.3 — Public PDF sources
+
+Public source snapshots parsed locally on 28 December 2026; reference November 2026.
+CI fixtures are synthetic and network-free.
+
+| Operator | Selectable districts | Data coverage |
+| --- | ---: | --- |
+| Bonn-Netz | 4 | 35 months per district (January 2024–November 2026) |
+| Stadtwerke Neuss | 2 | 23 months for Weckhofen/Hoisten/Hammer Brücke; 20 for remaining network |
+| SWE Erfurt Netz | 9 | 24-month backfill verified per district |
+
+- Confirm visible name, district selection, conversion factor, no MaLo/MeLo.
+- Bonn: four H-gas districts, current HTML and historical PDF; pre-2024 history not assigned.
+- Neuss: May–July 2025 in remaining network are explicitly ambiguous, not estimated by the adapter.
+- Erfurt: household districts, monthly billing section only; through July 2026 the former district 01 matrix diagonal applies, from August 2026 use the individual published district. GuD not selectable.
+- Confirm reload/restart, no regressions in existing entries. With thirteen selectable entries including Manual the HA native selector no longer needs free text. Empty initial selection remains P6.5.

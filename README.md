@@ -40,6 +40,9 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 | [Stadtwerke Stade](https://www.stadtwerke-stade.de/netzinformationen/netzdaten) | No identifier |
 | [Stadtwerke Eichstätt](https://www.stadtwerke-eichstaett.de/netze/gasnetz/gasabrechnung/) | No identifier |
 | [Stadtwerke Bad Salzuflen](https://www.stwbs.de/netze-und-netzanschluss/gasnetz/abrechnungsbrennwerte) | No identifier |
+| [Bonn-Netz](https://www.bonn-netz.de/unser-netz/netzengelte-gas) | Calorific value district |
+| [Stadtwerke Neuss](https://www.stadtwerke-neuss.de/netz/gas) | Calorific value district |
+| [SWE Erfurt Netz](https://www.swe-netz.de/pb/netz/startseite/netzzugang/gasbeschaffenheit) | Calorific value district |
 | Manual | User-entered calorific value |
 
 [Request another network operator](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Network operators are not the same as gas suppliers.

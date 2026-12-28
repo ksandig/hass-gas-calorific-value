@@ -18,7 +18,7 @@ daily updates, cache, energy calculations, statistics and sensors remain shared.
    conflicting data errors. For independently published monthly documents or independently validated rows,
    return `MonthlyValues` (a dict subclass) with successfully validated values
    and `failed_months[YYYYMM]` set to the fixed reason code `download_failed`,
-   `invalid_workbook`, or `invalid_publication` for isolated failures. Use `temporarily_unavailable` only for confirmed temporary transport/service failures; raise `ProviderUnavailable` for whole-range temporary failures. Do not classify TLS errors, invalid responses, or unknown identifiers as temporary outages. This also distinguishes a
+   `invalid_workbook`, `invalid_publication`, or `ambiguous_publication` (e.g. unknown individual gas conversion dates) for isolated failures. Use `temporarily_unavailable` only for confirmed temporary transport/service failures; raise `ProviderUnavailable` for whole-range temporary failures. Do not classify TLS errors, invalid responses, or unknown identifiers as temporary outages. This also distinguishes a
    failed empty result from a genuinely absent result. Do not attach raw
    errors or URLs. The coordinator retains cached values and retries on
    the next normal poll, which also checks for published revisions.
@@ -62,3 +62,5 @@ class ExampleProvider:
 ```
 
 See the inetz JSON, MITNETZ GAS XLSX and P6.1 HTML adapters for working patterns. The dependency-free `providers/html.py` helper implements bounded downloads, German month parsing, unit checks, isolated publication failures and a short-lived validated table cache.
+
+P6.3 PDF adapters use `providers/public_pdf.py` for official HTTPS PDF discovery and bounded text extraction via pypdf, without OCR or external executables. Validate billing periods, gas types and district headers before assigning values. Keep fixtures synthetic.
