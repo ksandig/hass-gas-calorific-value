@@ -9,6 +9,8 @@ from decimal import Decimal
 from typing import AbstractSet, Mapping
 
 from .analysis import MAX_PERIOD_DAYS, analyze_period
+from .billing import analyze_billing
+from .billing_terms import BillingTermsBook
 from .tariffs import TariffBook
 
 MAX_SECTIONS = 60
@@ -153,6 +155,32 @@ class InvoiceSection:
 
 
 @dataclass(frozen=True)
+class InvoiceAmounts:
+    """Optional invoice amounts before payments/credits, explicitly net or gross."""
+
+    currency: str
+    net: Mapping[str, Decimal | None]
+    gross: Mapping[str, Decimal | None]
+
+    @classmethod
+    def parse(cls, raw):
+        path = "invoice.amounts"
+        _fields(raw, {"currency", "net", "gross"}, path)
+        currency = raw.get("currency")
+        if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
+            raise InvoiceError(f"{path}.currency", "invalid_currency")
+        parsed = {}
+        for basis in ("net", "gross"):
+            row = raw.get(basis, {})
+            _fields(row, {"work", "base", "total"}, f"{path}.{basis}")
+            parsed[basis] = {
+                key: _number(row, key, f"{path}.{basis}")
+                for key in ("work", "base", "total")
+            }
+        return cls(currency, parsed["net"], parsed["gross"])
+
+
+@dataclass(frozen=True)
 class Invoice:
     """User-entered bill totals and at most 60 non-overlapping sections."""
 
@@ -161,10 +189,11 @@ class Invoice:
     m3: Decimal | None
     kwh: Decimal | None
     sections: tuple[InvoiceSection, ...]
+    amounts: InvoiceAmounts | None = None
 
     @classmethod
     def parse(cls, raw: dict) -> Invoice:
-        _fields(raw, _TOTAL_FIELDS | {"sections"}, "invoice")
+        _fields(raw, _TOTAL_FIELDS | {"sections", "amounts"}, "invoice")
         first, last = _range(raw, "invoice")
         rows = raw.get("sections", [])
         if not isinstance(rows, list) or len(rows) > MAX_SECTIONS:
@@ -186,6 +215,9 @@ class Invoice:
             _number(raw, "m3", "invoice"),
             _number(raw, "kwh", "invoice"),
             tuple(sections),
+            InvoiceAmounts.parse(raw["amounts"])
+            if raw.get("amounts") is not None
+            else None,
         )
 
 
@@ -280,6 +312,68 @@ def _section_sum(values, complete_dates):
     return total, subtotal
 
 
+def _compare_amounts(amounts, billing, invoice_estimated):
+    if amounts is None:
+        return None
+    comparable_currency = amounts.currency == billing["currency"]
+    estimated = bool(invoice_estimated or billing["estimated"])
+    result = {
+        "invoice_currency": amounts.currency,
+        "currency_matches": comparable_currency,
+    }
+    for basis in ("net", "gross"):
+        row = getattr(amounts, basis)
+        output = {}
+        for key in ("work", "base", "total"):
+            reported = row[key]
+            reference = reported
+            source = "reported" if reported is not None else None
+            if (
+                key == "total"
+                and reported is None
+                and row["work"] is not None
+                and row["base"] is not None
+            ):
+                reference = row["work"] + row["base"]
+                source = "components"
+            measured = billing[basis][key]
+            if reference is None:
+                status = "missing_invoice_value"
+            elif not comparable_currency:
+                status = "currency_mismatch"
+            elif measured is None or billing["period"]["ongoing"]:
+                status = "incomplete_measurement"
+            else:
+                status = "estimated" if estimated else "complete"
+            delta = None
+            percent = None
+            if status in {"complete", "estimated"}:
+                difference = Decimal(str(measured)) - reference
+                delta = _float(difference)
+                if reference:
+                    percent = _float(difference / reference * 100)
+            output[key] = {
+                "reported": _float(reported),
+                "invoice": _float(reference),
+                "invoice_source": source,
+                "measured": measured,
+                "known_measured": billing[basis][f"known_{key}"],
+                "difference": delta,
+                "difference_percent": percent,
+                "status": status,
+            }
+        component_total = (
+            row["work"] + row["base"]
+            if row["work"] is not None and row["base"] is not None
+            else None
+        )
+        output["total"]["reported_minus_components"] = _difference(
+            row["total"], component_total
+        )
+        result[basis] = output
+    return result
+
+
 def compare_invoice(
     samples: Mapping[int, float],
     totals: Mapping[int, float],
@@ -288,6 +382,8 @@ def compare_invoice(
     now: datetime,
     timezone: tzinfo,
     tariffs: TariffBook | None = None,
+    billing_terms: BillingTermsBook | None = None,
+    currency: str | None = None,
 ) -> dict:
     """Compare bill figures against one captured ledger, without any writes."""
 
@@ -334,6 +430,19 @@ def compare_invoice(
     volume = invoice.m3 if invoice.m3 is not None else section_volume
     energy = invoice.kwh if invoice.kwh is not None else section_energy
     invoice_estimated = any(section.estimated for section in sections)
+    billing = analyze_billing(
+        samples,
+        totals,
+        quality,
+        invoice.first,
+        invoice.last,
+        now,
+        timezone,
+        tariffs,
+        billing_terms,
+        currency,
+        measured=period,
+    )
     return {
         "from": invoice.first.isoformat(),
         "to": invoice.last.isoformat(),
@@ -388,4 +497,8 @@ def compare_invoice(
             invoice_estimated,
         ),
         "sections": section_results,
+        "billing": billing,
+        "amount_comparison": _compare_amounts(
+            invoice.amounts, billing, invoice_estimated
+        ),
     }

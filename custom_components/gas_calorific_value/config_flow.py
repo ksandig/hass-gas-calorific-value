@@ -19,8 +19,10 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.util import dt as dt_util
 
+from .billing_terms import BASE_PERIODS, PRICE_BASES, BillingTerms, BillingTermsBook
 from .const import (
     CONF_ADDRESS,
+    CONF_BILLING_TERMS,
     CONF_ENERGY_ENABLED,
     CONF_FALLBACK,
     CONF_MANUAL,
@@ -411,7 +413,7 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 class GasOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(
-            step_id="init", menu_options=["calculation", "tariffs"]
+            step_id="init", menu_options=["calculation", "tariffs", "billing_terms"]
         )
 
     async def async_step_calculation(self, user_input=None):
@@ -420,7 +422,7 @@ class GasOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             options, errors = _parse_options(user_input, provider)
             if not errors:
-                for key in (CONF_TARIFFS, CONF_TARIFF_CURRENCY):
+                for key in (CONF_TARIFFS, CONF_TARIFF_CURRENCY, CONF_BILLING_TERMS):
                     if key in self.config_entry.options:
                         options[key] = self.config_entry.options[key]
                 return self.async_create_entry(title="", data=options)
@@ -561,6 +563,155 @@ class GasOptionsFlow(config_entries.OptionsFlow):
             ] = BooleanSelector()
         return self.async_show_form(
             step_id="tariff_form",
+            data_schema=vol.Schema(fields),
+            errors=errors,
+            description_placeholders={"currency": self._currency()},
+        )
+
+    def _billing_book(self):
+        try:
+            return BillingTermsBook(
+                self.config_entry.options.get(CONF_BILLING_TERMS, [])
+            )
+        except TariffError:
+            return BillingTermsBook()
+
+    def _save_billing(self, book):
+        return self.async_create_entry(
+            title="",
+            data={
+                **self.config_entry.options,
+                CONF_BILLING_TERMS: book.as_list(),
+                CONF_TARIFF_CURRENCY: self._currency(),
+            },
+        )
+
+    async def async_step_billing_terms(self, user_input=None):
+        choices = ["billing_add"]
+        if self._billing_book().terms:
+            choices.extend(["billing_edit", "billing_delete"])
+        return self.async_show_menu(step_id="billing_terms", menu_options=choices)
+
+    async def async_step_billing_add(self, user_input=None):
+        self._billing_index = None
+        return await self.async_step_billing_form()
+
+    def _billing_label(self, term):
+        return (
+            f"{term.valid_from} – {term.valid_until or '…'} | "
+            f"{term.base_price:f} {self._currency()} | {term.vat_percent:f}%"
+        )
+
+    def _select_billing(self, step_id, errors=None):
+        choices = [
+            {"value": str(i), "label": self._billing_label(term)}
+            for i, term in enumerate(self._billing_book().terms)
+        ]
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("term"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=choices, mode=SelectSelectorMode.DROPDOWN
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    def _billing_selection(self, user_input):
+        value = user_input.get("term")
+        choices = {str(i): i for i in range(len(self._billing_book().terms))}
+        return choices.get(value) if isinstance(value, str) else None
+
+    async def async_step_billing_edit(self, user_input=None):
+        if user_input is None:
+            return self._select_billing("billing_edit")
+        self._billing_index = self._billing_selection(user_input)
+        if self._billing_index is None:
+            return self._select_billing(
+                "billing_edit", {"term": "invalid_billing_selection"}
+            )
+        return await self.async_step_billing_form()
+
+    async def async_step_billing_delete(self, user_input=None):
+        if user_input is None:
+            return self._select_billing("billing_delete")
+        self._billing_index = self._billing_selection(user_input)
+        if self._billing_index is None:
+            return self._select_billing(
+                "billing_delete", {"term": "invalid_billing_selection"}
+            )
+        return await self.async_step_billing_confirm_delete()
+
+    async def async_step_billing_confirm_delete(self, user_input=None):
+        book = self._billing_book()
+        if user_input is not None:
+            rows = book.as_list()
+            rows.pop(self._billing_index)
+            return self._save_billing(BillingTermsBook(rows))
+        return self.async_show_form(
+            step_id="billing_confirm_delete",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "term": self._billing_label(book.terms[self._billing_index])
+            },
+        )
+
+    async def async_step_billing_form(self, user_input=None):
+        book = self._billing_book()
+        index = self._billing_index
+        errors = {}
+        if user_input is not None:
+            try:
+                term = BillingTerms.parse(user_input)
+                return self._save_billing(
+                    book.with_term(term, index, user_input.get("close_previous", False))
+                )
+            except TariffError as err:
+                errors[err.field] = err.reason
+        previous = (
+            user_input
+            if user_input is not None
+            else book.terms[index].as_dict()
+            if index is not None
+            else {"valid_from": dt_util.now().date().isoformat()}
+        )
+
+        def required(key):
+            return vol.Required(key, description={"suggested_value": previous.get(key)})
+
+        def select(values, key):
+            return SelectSelector(
+                SelectSelectorConfig(
+                    options=list(values),
+                    translation_key=key,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            )
+
+        fields = {
+            required("valid_from"): DateSelector(),
+            vol.Optional(
+                "valid_until",
+                description={"suggested_value": previous.get("valid_until")},
+            ): DateSelector(),
+            required("work_price_basis"): select(PRICE_BASES, "billing_price_basis"),
+            required("base_price"): str,
+            required("base_period"): select(BASE_PERIODS, "billing_base_period"),
+            required("base_price_basis"): select(PRICE_BASES, "billing_price_basis"),
+            required("vat_percent"): str,
+        }
+        if index is None:
+            fields[
+                vol.Optional(
+                    "close_previous", default=previous.get("close_previous", False)
+                )
+            ] = BooleanSelector()
+        return self.async_show_form(
+            step_id="billing_form",
             data_schema=vol.Schema(fields),
             errors=errors,
             description_placeholders={"currency": self._currency()},

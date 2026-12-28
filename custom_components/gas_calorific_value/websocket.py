@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .analysis import analyze_period
+from .billing import analyze_billing
 from .const import DOMAIN
 from .energy import HOUR, AnalysisLedger, EnergyHistory
 from .invoice import Invoice, InvoiceError, compare_invoice
@@ -24,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 LIST_COMMAND = f"{DOMAIN}/analysis/entries"
 QUERY_COMMAND = f"{DOMAIN}/analysis/period"
 INVOICE_COMMAND = f"{DOMAIN}/analysis/invoice"
+BILLING_COMMAND = f"{DOMAIN}/analysis/billing"
 LIMIT_KEY = f"{DOMAIN}.analysis_limit"
 READY_STATES = frozenset({"ready", "estimated", "partial"})
 _DATE = vol.All(
@@ -38,6 +40,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_entries)
     websocket_api.async_register_command(hass, websocket_period)
     websocket_api.async_register_command(hass, websocket_invoice)
+    websocket_api.async_register_command(hass, websocket_billing)
 
 
 def _energy(entry: ConfigEntry | None) -> EnergyHistory | None:
@@ -121,7 +124,7 @@ def websocket_entries(hass, connection, msg):
 @websocket_api.async_response
 async def websocket_period(hass, connection, msg):
     """Analyze one bounded date range using only a captured ledger generation."""
-    await _async_analysis(hass, connection, msg, comparison=False)
+    await _async_analysis(hass, connection, msg, kind="period")
 
 
 @websocket_api.websocket_command(
@@ -134,10 +137,24 @@ async def websocket_period(hass, connection, msg):
 @websocket_api.async_response
 async def websocket_invoice(hass, connection, msg):
     """Compare one invoice and all its sections on the same ledger."""
-    await _async_analysis(hass, connection, msg, comparison=True)
+    await _async_analysis(hass, connection, msg, kind="invoice")
 
 
-async def _async_analysis(hass, connection, msg, *, comparison: bool):
+@websocket_api.websocket_command(
+    {
+        "type": BILLING_COMMAND,
+        vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("from"): _DATE,
+        vol.Required("to"): _DATE,
+    }
+)
+@websocket_api.async_response
+async def websocket_billing(hass, connection, msg):
+    """Preview accrued work and base charges with explicit price bases."""
+    await _async_analysis(hass, connection, msg, kind="billing")
+
+
+async def _async_analysis(hass, connection, msg, *, kind: str):
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     energy = _energy(entry)
     if energy is None or not _can_read(hass, connection, entry):
@@ -148,11 +165,11 @@ async def _async_analysis(hass, connection, msg, *, comparison: bool):
         connection.send_error(msg["id"], "analysis_unavailable", "No analysis data yet")
         return
     try:
-        if comparison:
+        if kind == "invoice":
             function = compare_invoice
             args = (Invoice.parse(msg["invoice"]),)
         else:
-            function = analyze_period
+            function = analyze_billing if kind == "billing" else analyze_period
             args = (date.fromisoformat(msg["from"]), date.fromisoformat(msg["to"]))
     except InvoiceError as err:
         connection.send_error(msg["id"], "invalid_invoice", str(err))
@@ -179,6 +196,7 @@ async def _async_analysis(hass, connection, msg, *, comparison: bool):
                 now,
                 ledger.timezone,
                 ledger.tariffs,
+                *((ledger.billing_terms, ledger.currency) if kind != "period" else ()),
             )
         except (ValueError, OverflowError):
             connection.send_error(
@@ -206,6 +224,6 @@ async def _async_analysis(hass, connection, msg, *, comparison: bool):
         {
             "entry_id": msg["entry_id"],
             **_metadata(energy, ledger, dt_util.utcnow()),
-            ("comparison" if comparison else "period"): result,
+            ("comparison" if kind == "invoice" else kind): result,
         },
     )

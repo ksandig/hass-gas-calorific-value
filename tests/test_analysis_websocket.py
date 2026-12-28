@@ -27,6 +27,7 @@ from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.energy import HOUR
 from custom_components.gas_calorific_value.invoice import compare_invoice
 from custom_components.gas_calorific_value.websocket import (
+    BILLING_COMMAND,
     INVOICE_COMMAND,
     LIST_COMMAND,
     QUERY_COMMAND,
@@ -181,7 +182,12 @@ async def test_read_only_user_allowed(
 ):
     entry, day, *_ = meter_entry
     client = await hass_ws_client(access_token=hass_read_only_access_token)
-    for msg in ({"type": LIST_COMMAND}, _query(entry, day), _invoice_query(entry, day)):
+    for msg in (
+        {"type": LIST_COMMAND},
+        _query(entry, day),
+        _invoice_query(entry, day),
+        {**_query(entry, day), "type": BILLING_COMMAND},
+    ):
         response = await _send(client, msg)
         assert response["success"]
     await client.close()
@@ -392,12 +398,21 @@ async def test_regular_user_allowed_and_entity_permissions(
     client = await hass_ws_client(
         access_token=hass.auth.async_create_access_token(token)
     )
-    for msg in ({"type": LIST_COMMAND}, _query(entry, day), _invoice_query(entry, day)):
+    for msg in (
+        {"type": LIST_COMMAND},
+        _query(entry, day),
+        _invoice_query(entry, day),
+        {**_query(entry, day), "type": BILLING_COMMAND},
+    ):
         assert (await _send(client, msg))["success"]
     # Existing HA entity permissions, not a GCV-specific role.
     user.mock_policy({"entities": {"entity_ids": {"sensor.unrelated": {"read": True}}}})
     assert (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"] == []
-    for msg in (_query(entry, day), _invoice_query(entry, day)):
+    for msg in (
+        _query(entry, day),
+        _invoice_query(entry, day),
+        {**_query(entry, day), "type": BILLING_COMMAND},
+    ):
         denied = await _send(client, msg)
         assert denied["error"]["code"] == "not_found"
     entity_id = er.async_get(hass).async_get_entity_id(
@@ -407,6 +422,9 @@ async def test_regular_user_allowed_and_entity_permissions(
     user.mock_policy({"entities": {"entity_ids": {entity_id: {"read": True}}}})
     assert (await _send(client, _query(entry, day)))["success"]
     assert (await _send(client, _invoice_query(entry, day)))["success"]
+    assert (await _send(client, {**_query(entry, day), "type": BILLING_COMMAND}))[
+        "success"
+    ]
     assert len((await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]) == 1
     await client.close()
 
@@ -598,3 +616,88 @@ async def test_inflight_invoice_rejected_after_reload(
     finally:
         release.set()
         await client.close()
+
+
+async def test_billing_websocket_and_invoice_keep_existing_cost_sensor(
+    hass, hass_ws_client, hass_read_only_access_token, meter_entry, recorder_mock
+):
+    entry, day, hours, start, finish = meter_entry
+    client = await hass_ws_client(access_token=hass_read_only_access_token)
+    query = {**_query(entry, day), "type": BILLING_COMMAND}
+    before = (await _send(client, query))["result"]["billing"]
+    assert before["period"]["cost"] == round(hours * 0.9, 6)
+    assert before["gross"]["total"] is None
+    original = entry.runtime_data.energy
+    tariffs = list(entry.options["tariffs"])
+
+    async def read():
+        return await recorder_mock.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start - timedelta(hours=1),
+            finish,
+            {METER, original.target},
+            "hour",
+            None,
+            {"sum"},
+        )
+
+    records = await read()
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            "billing_terms": [
+                {
+                    "valid_from": "2020-01-01",
+                    "work_price_basis": "gross",
+                    "base_price": "2",
+                    "base_period": "day",
+                    "base_price_basis": "gross",
+                    "vat_percent": "19",
+                }
+            ],
+        },
+    )
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    energy = entry.runtime_data.energy
+    assert energy is not original
+    assert energy.costs["cost"] == before["period"]["cost"]
+    assert entry.options["tariffs"] == tariffs
+    assert await read() == records
+    result = (await _send(client, query))["result"]["billing"]
+    assert result["currency"] == "EUR"
+    assert result["gross"]["work"] == before["period"]["cost"]
+    assert result["gross"]["base"] == 2
+    assert result["gross"]["total"] == round(before["period"]["cost"] + 2, 6)
+    invoice = _invoice_query(
+        entry,
+        day,
+        amounts={"currency": "EUR", "gross": {"total": str(result["gross"]["total"])}},
+    )
+    compared = (await _send(client, invoice))["result"]["comparison"]
+    assert compared["amount_comparison"]["gross"]["total"]["difference"] == 0
+    assert await read() == records
+    assert (await _send(client, _query(entry, day)))["result"]["period"][
+        "cost"
+    ] == before["period"]["cost"]
+    await client.close()
+
+
+async def test_bad_stored_billing_terms_do_not_break_legacy_conversion(
+    hass, hass_ws_client, meter_entry
+):
+    entry, day, hours, *_ = meter_entry
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "billing_terms": [{"invalid": "value"}]}
+    )
+    await hass.async_block_till_done()
+    assert entry.runtime_data.energy.status == "ready"
+    client = await hass_ws_client()
+    result = (await _send(client, {**_query(entry, day), "type": BILLING_COMMAND}))[
+        "result"
+    ]["billing"]
+    assert result["period"]["kwh"] == hours * 9
+    assert result["gross"]["total"] is None
+    await client.close()

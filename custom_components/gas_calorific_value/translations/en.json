@@ -121,7 +121,8 @@
         "title": "Gas Calorific Value",
         "menu_options": {
           "calculation": "Calculation parameters",
-          "tariffs": "Manage tariffs"
+          "tariffs": "Manage tariffs",
+          "billing_terms": "Billing terms"
         }
       },
       "tariffs": {
@@ -159,6 +160,45 @@
           "description": "Tariff description (optional)",
           "close_previous": "End previous open-ended tariff on the preceding day"
         }
+      },
+      "billing_terms": {
+        "title": "Billing terms",
+        "description": "Base charge, price basis and VAT apply to the selected date range. Work-price history remains unchanged.",
+        "menu_options": {
+          "billing_add": "Add period",
+          "billing_edit": "Edit period",
+          "billing_delete": "Delete period"
+        }
+      },
+      "billing_edit": {
+        "title": "Edit period",
+        "data": {
+          "term": "Period"
+        }
+      },
+      "billing_delete": {
+        "title": "Delete period",
+        "data": {
+          "term": "Period"
+        }
+      },
+      "billing_confirm_delete": {
+        "title": "Delete period?",
+        "description": "Delete billing terms: {term}"
+      },
+      "billing_form": {
+        "title": "Billing terms",
+        "description": "Base charge in {currency}. Explicitly select price bases and tax rate; 0 is a known zero amount. Base charges are prorated by calendar day. End date inclusive; omit for open-ended.",
+        "data": {
+          "valid_from": "Valid from",
+          "valid_until": "Valid until (inclusive, optional)",
+          "work_price_basis": "Existing work price: net or gross",
+          "base_price": "Base charge",
+          "base_period": "Base charge per",
+          "base_price_basis": "Base charge: net or gross",
+          "vat_percent": "VAT (%)",
+          "close_previous": "End previous open-ended period on the preceding day"
+        }
       }
     },
     "error": {
@@ -171,7 +211,13 @@
       "invalid_date_range": "End date precedes start date.",
       "invalid_price": "Enter a nonnegative price with up to six decimal places.",
       "invalid_description": "Maximum 100 characters.",
-      "overlapping_tariffs": "Tariff periods overlap."
+      "overlapping_tariffs": "Tariff periods overlap.",
+      "invalid_billing_terms": "Invalid billing terms (maximum 60 periods).",
+      "invalid_billing_amount": "Enter a nonnegative amount with up to six decimal places (VAT 0–100%).",
+      "invalid_price_basis": "Select net or gross.",
+      "invalid_base_period": "Select day, month or year.",
+      "overlapping_billing_terms": "Billing periods overlap.",
+      "invalid_billing_selection": "Select a valid period."
     }
   },
   "entity": {
@@ -215,6 +261,21 @@
       },
       "cost_total": {
         "name": "Gas consumption cost"
+      }
+    }
+  },
+  "selector": {
+    "billing_price_basis": {
+      "options": {
+        "gross": "Gross",
+        "net": "Net"
+      }
+    },
+    "billing_base_period": {
+      "options": {
+        "day": "Day",
+        "month": "Month",
+        "year": "Year"
       }
     }
   }

@@ -121,7 +121,8 @@
         "title": "Gas Calorific Value",
         "menu_options": {
           "calculation": "Berechnungsparameter",
-          "tariffs": "Tarifverwaltung"
+          "tariffs": "Tarifverwaltung",
+          "billing_terms": "Abrechnungsbedingungen"
         }
       },
       "tariffs": {
@@ -159,6 +160,45 @@
           "description": "Tarifbezeichnung (optional)",
           "close_previous": "Vorherigen unbefristeten Tarif am Vortag beenden"
         }
+      },
+      "billing_terms": {
+        "title": "Abrechnungsbedingungen",
+        "description": "Grundpreis, Preisbasis und Umsatzsteuer gelten für den jeweiligen Zeitraum. Die Arbeitspreishistorie bleibt unverändert.",
+        "menu_options": {
+          "billing_add": "Zeitraum hinzufügen",
+          "billing_edit": "Zeitraum bearbeiten",
+          "billing_delete": "Zeitraum löschen"
+        }
+      },
+      "billing_edit": {
+        "title": "Zeitraum bearbeiten",
+        "data": {
+          "term": "Zeitraum"
+        }
+      },
+      "billing_delete": {
+        "title": "Zeitraum löschen",
+        "data": {
+          "term": "Zeitraum"
+        }
+      },
+      "billing_confirm_delete": {
+        "title": "Zeitraum löschen?",
+        "description": "Abrechnungsbedingungen löschen: {term}"
+      },
+      "billing_form": {
+        "title": "Abrechnungsbedingungen",
+        "description": "Grundpreis in {currency}. Preisbasis und Steuersatz ausdrücklich angeben; 0 gilt als bekannter Nullbetrag. Grundpreise werden kalendertäglich anteilig berechnet. Enddatum inklusive; leer = unbefristet.",
+        "data": {
+          "valid_from": "Gültig ab",
+          "valid_until": "Gültig bis (inklusive, optional)",
+          "work_price_basis": "Vorhandener Arbeitspreis: netto oder brutto",
+          "base_price": "Grundpreis",
+          "base_period": "Grundpreis je",
+          "base_price_basis": "Grundpreis: netto oder brutto",
+          "vat_percent": "Umsatzsteuer (%)",
+          "close_previous": "Vorherigen offenen Zeitraum am Vortag beenden"
+        }
       }
     },
     "error": {
@@ -171,7 +211,13 @@
       "invalid_date_range": "Das Bis-Datum liegt vor dem Beginn.",
       "invalid_price": "Nichtnegativer Preis mit maximal sechs Nachkommastellen erforderlich.",
       "invalid_description": "Maximal 100 Zeichen.",
-      "overlapping_tariffs": "Tarifzeiträume überschneiden sich."
+      "overlapping_tariffs": "Tarifzeiträume überschneiden sich.",
+      "invalid_billing_terms": "Ungültige Abrechnungsbedingungen (max. 60 Zeiträume).",
+      "invalid_billing_amount": "Nichtnegativen Betrag mit bis zu sechs Nachkommastellen eingeben (Umsatzsteuer 0–100 %).",
+      "invalid_price_basis": "Netto oder brutto auswählen.",
+      "invalid_base_period": "Tag, Monat oder Jahr auswählen.",
+      "overlapping_billing_terms": "Die Zeiträume überschneiden sich.",
+      "invalid_billing_selection": "Gültigen Zeitraum auswählen."
     }
   },
   "entity": {
@@ -215,6 +261,21 @@
       },
       "cost_total": {
         "name": "Gasverbrauchskosten"
+      }
+    }
+  },
+  "selector": {
+    "billing_price_basis": {
+      "options": {
+        "gross": "Brutto",
+        "net": "Netto"
+      }
+    },
+    "billing_base_period": {
+      "options": {
+        "day": "Tag",
+        "month": "Monat",
+        "year": "Jahr"
       }
     }
   }

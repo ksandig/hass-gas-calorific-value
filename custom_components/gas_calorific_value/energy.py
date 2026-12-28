@@ -27,8 +27,10 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter
 
+from .billing_terms import BillingTermsBook
 from .const import (
     BACKFILL_MONTHS,
+    CONF_BILLING_TERMS,
     CONF_METER,
     CONF_TARIFF_CURRENCY,
     CONF_TARIFFS,
@@ -236,6 +238,7 @@ class AnalysisLedger:
     status: str
     start_ts: int | None
     end_ts: int | None
+    billing_terms: BillingTermsBook | None = None
 
 
 class EnergyHistory:
@@ -262,6 +265,12 @@ class EnergyHistory:
             except (TariffError, TypeError):
                 _LOGGER.warning("Invalid stored tariff configuration; no prices used")
                 self.tariffs = TariffBook()
+        self.billing_terms = None
+        if CONF_BILLING_TERMS in entry.options:
+            try:
+                self.billing_terms = BillingTermsBook(entry.options[CONF_BILLING_TERMS])
+            except (TariffError, TypeError):
+                _LOGGER.warning("Invalid stored billing terms; no billing terms used")
         self.status = "waiting"
         self.error_stage: str | None = None
         self.error_type: str | None = None
@@ -472,7 +481,7 @@ class EnergyHistory:
             tariffs=self.tariffs,
             currency=(
                 self.entry.options.get(CONF_TARIFF_CURRENCY, self.hass.config.currency)
-                if self.tariffs is not None
+                if self.tariffs is not None or self.billing_terms is not None
                 else None
             ),
             cutoff=end,
@@ -480,4 +489,5 @@ class EnergyHistory:
             status=self.status,
             start_ts=min(totals) + HOUR if len(totals) > 1 else None,
             end_ts=max(totals) + HOUR if len(totals) > 1 else None,
+            billing_terms=self.billing_terms,
         )

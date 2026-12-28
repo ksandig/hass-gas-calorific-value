@@ -1234,3 +1234,109 @@ async def test_cached_source_logs_once_and_recovery(hass, caplog):
         assert caplog.text.count("Gas calorific value retrieval recovered") == 1
         assert "private" not in caplog.text
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_billing_options_lifecycle_preserves_legacy_tariffs(hass):
+    original_tariff = {
+        "valid_from": "2020-01-01",
+        "valid_until": None,
+        "price_per_kwh": "0.12",
+        "description": "",
+    }
+    original_options = {
+        "volume_correction_factor": 0.9,
+        "manual_calorific_value": 11.5,
+        "energy_conversion_enabled": False,
+        "tariffs": [original_tariff],
+        "tariff_currency": "EUR",
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Billing",
+        data={"provider": "manual"},
+        options=original_options,
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def open_menu(step):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "billing_terms"}
+        )
+        return await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": step}
+        )
+
+    first = {
+        "valid_from": "2020-01-01",
+        "work_price_basis": "gross",
+        "base_price": "12,5",
+        "base_period": "month",
+        "base_price_basis": "gross",
+        "vat_percent": "19",
+    }
+    result = await open_menu("billing_add")
+    assert result["step_id"] == "billing_form"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**first, "vat_percent": "101"}
+    )
+    assert result["errors"] == {"vat_percent": "invalid_billing_amount"}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], first)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["billing_terms"][0]["base_price"] == "12.5"
+    assert entry.options["tariffs"] == [original_tariff]
+    assert hass.states.get("sensor.billing_current_price").state == "0.12"
+    result = await open_menu("billing_add")
+    second = {**first, "valid_from": "2099-01-01", "base_price": "15"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], second
+    )
+    assert result["errors"] == {"base": "overlapping_billing_terms"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**second, "close_previous": True}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["billing_terms"][0]["valid_until"] == "2098-12-31"
+    result = await open_menu("billing_edit")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"term": "0"}
+    )
+    fields = {str(k): k for k in result["data_schema"].schema}
+    assert fields["base_price"].description["suggested_value"] == "12.5"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**first, "valid_until": "2098-12-31", "base_price": "14"}
+    )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    terms = list(entry.options["billing_terms"])
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "calculation"}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "volume_correction_factor": "0.9",
+            "manual_calorific_value": "12",
+            "energy_conversion_enabled": False,
+        },
+    )
+    await hass.async_block_till_done()
+    assert entry.options["billing_terms"] == terms
+    assert entry.options["tariffs"] == [original_tariff]
+    result = await open_menu("billing_delete")
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"term": "0"}
+    )
+    assert result["step_id"] == "billing_confirm_delete"
+    assert entry.options["billing_terms"] == terms
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["billing_terms"] == terms[1:]
+    assert entry.options["tariffs"] == [original_tariff]
+    assert await hass.config_entries.async_unload(entry.entry_id)

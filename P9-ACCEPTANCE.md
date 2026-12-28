@@ -259,3 +259,94 @@ HA WebSocket tests verify the new command with normal/read-only users,
 entity restrictions, shared concurrency, stale generation and reload,
 missing entries/data and unchanged recorded source/owned statistics and
 configuration. Practical dashboard acceptance remains open until the UI exists.
+
+## P9.4 — Billing preview, base charges and VAT (implemented backend + options)
+
+The existing work-price history and sensors retain their v0.5.0 semantics:
+stored prices are used as entered; zero work price remains unpriced. No tax
+assumption is inferred from old rates or from country. A new, optional
+`billing_terms` config-entry option contains an independent dated schedule
+(up to 60 entries), with no schema-version bump and no recorder changes.
+
+In integration options, **Billing terms / Abrechnungsbedingungen** provides
+add/edit/delete with confirmation, inclusive validity dates, open-ended
+periods, overlap validation, and optional automatic closure of the previous
+open period. Every period explicitly specifies:
+
+- work-price basis (net/gross) for stored existing work prices;
+- base charge amount, per local day, calendar month or calendar year;
+- base-charge basis (net/gross), independently of the work-price basis;
+- VAT percentage (0–100), explicitly entered, not auto-selected by country.
+
+Zero base charge and zero VAT are valid explicit values. The price currency
+is the existing entry tariff currency (HA currency when configuring it for
+the first time). No foreign-exchange conversion is attempted. A missing
+billing period does not imply zero costs, tax or a chosen price basis.
+Existing work-price tariff options, source statistics, external energy
+statistics, old sensor meanings and the energy ledger storage format stay
+unchanged. No additional frontend package or sensor is required. Invalid
+stored billing terms disable the new calculations without breaking legacy
+conversion. A downgrade to v0.5.0 can continue to use all old data without
+migration; v0.5.0 does not understand the new option, and editing its
+calculation options can remove it. Back up the config entry/HA before
+downgrading if retaining the new configuration matters.
+
+### Calculation and limitations
+
+For each elapsed intersection of billing terms and requested dates, apply
+the existing hourly work price (including changes) and convert net/gross
+using that term's explicitly entered VAT rate. No tax is applied twice.
+Base charges accrue even when the meter has no measurement. A daily charge
+is assigned to each local civil day; monthly rates divide by actual days
+of that month and annual rates by actual days of that calendar year, with
+leap years handled. An unfinished day is prorated by the elapsed fraction
+of that local day through the completed-hour cutoff (including 23/25-hour
+DST days). This is a declared calendar-day proration model; providers can
+use other billing conventions/rounding. Monetary values are calculated with
+Decimal from the existing consumption-cost model; API values rounded to
+six fractional digits, display rounding later.
+
+A strict net/gross/VAT total requires both components for the entire elapsed
+period. Missing measurements, work prices or billing terms instead produce
+explicit known subtotals and coverage; no missing energy is silently treated
+as zero. The measured period retains estimate/coverage flags. Present
+results as estimates, not legally binding invoices. The preview accrues
+through the last completed recorder hour at most; it does not extrapolate
+future usage, forecast the rest of the year or include advance payments,
+credits, discounts or other fees.
+
+### WebSocket contract
+
+`gas_calorific_value/analysis/billing` uses the same `entry_id`, `from`,
+`to` and permissions/lifecycle/limiting as the period API. Future dates
+remain rejected. Returns generation metadata and `billing` with original
+`period` (legacy work cost), `currency`, `billing_terms_configured`,
+`terms_seconds`, `work_seconds`, `base_seconds`, `partial`, `estimated`,
+and `net`, `gross`, `vat` objects. Each has strict `work`, `base`, `total`
+and `known_work`, `known_base`, `known_total` fields. The response includes
+dated terms segments with costs and sanitized intersecting work-price
+tariffs (raw entered rates, no descriptions; zero remains unpriced).
+A separate request is not required for invoice comparison: the invoice
+command now returns `billing` and optionally `amount_comparison`.
+
+Optional `invoice.amounts` object accepts uppercase three-letter
+`currency` and `net` and/or `gross` objects with optional `work`,
+`base`, `total` amounts (same date range, before credits or payments).
+Only compare like currency and basis; use a reported total or a labelled
+sum if both components are entered. A printed total differing from the
+components is retained with its difference. If the measured component
+is incomplete or the invoice day is ongoing, no monetary deviation is
+shown. No bill or customer data is persisted.
+
+### P9.4 acceptance
+
+Synthetic tests cover net/gross and VAT changes, independent work-price and
+base-charge boundaries, zero amounts, calendar month/year including leap
+years, DST, unfinished days, missing terms/work prices/measurements,
+estimated values, invoice values and currency mismatch, validation and
+overlap. HA options flow tests cover add/edit/delete, preservation during
+calculation edits and legacy work-price sensors. Real recorder/WebSocket
+tests verify old costs and source/owned statistics remain unchanged,
+read-only users and existing entity permissions work, invalid stored
+billing terms degrade safely, and monetary invoice comparison works.
+Practical HA-Test and dashboard presentation remain release gates.
