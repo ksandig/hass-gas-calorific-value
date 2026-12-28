@@ -52,8 +52,8 @@ this custom integration, and does not imply HACS approval.
   are not all implemented. Not HACS catalog prerequisites; new flows are
   outside the feature freeze. No discovery, authentication or service actions
   are needed for this public, manually configured data service.
-- HA-Test 2026.12.3 practical acceptance covers the P6 baseline. Repeat P7
-  regression on that system. Latest pinned automated test environment is
+- HA-Test 2026.12.3 practical acceptance covers the P6 baseline and the
+  targeted P7.2 regression confirmed below. Latest pinned automated test environment is
   HA 2026.10.4, not a claim that CI runs 2026.12.3.
 - Public publication APIs and documents can change without notice. Live
   sources are not contacted during CI; current source support is based on
@@ -77,8 +77,8 @@ this custom integration, and does not imply HACS approval.
   lookup, not a complete security audit or guarantee for transitive packages.
 - Project lead confirmed excellent practical results on HA OS 18.4,
   Core 2026.12.3, Supervisor 2026.12.4, Frontend 20261125.7.
-  This confirms the existing installed version; P7.1 code changes still
-  require the targeted post-merge regression.
+  This confirms the P6 baseline; the targeted P7 post-merge regression was
+  subsequently confirmed in P7.2 below.
 
 Hassfest P7.1 run 17 rejected the exact defusedxml pin because HA itself
 depends on this package. The runtime manifest now uses the recommended
@@ -99,22 +99,46 @@ Metadata testing verifies installed versions satisfy both constraints.
 | P7.2h | Fresh disposable manual entry (factor-only or test meter), remove | Setup and removal work; no unexpected failure, source untouched, only GCV cache removed; GCV historical statistics explicitly retained. |
 | P7.2i | Readme/HACS installation, links, dashboard example | Brand and examples visible; documentation accurate. |
 
+### P7.2 — Practical acceptance result (2026-12-28)
+
+The project lead confirmed all six targeted post-merge smoke checks on
+HA-Test against P7.1 main (`8c84155b02531ca451bf88f7f3451ad0cdae1baa`):
+
+| Check | Result |
+| --- | --- |
+| Upgrade to current main and restart HA | PASS |
+| Existing services and entities unchanged | PASS |
+| Automatic calorific value retrieval works | PASS |
+| Manual provider works | PASS |
+| Consumption, energy and cost statistics plausible | PASS |
+| No new integration-related errors in HA logs | PASS |
+
+**Targeted practical regression: 6/6 PASS.** This is the agreed smoke
+test scope; the nine detailed scenarios above are reference coverage,
+not a claim that each was independently repeated for P7. Earlier P5/P6
+acceptance and automated regression tests provide additional coverage.
+
 ## P7.3 — Publication gate
 
 P7.1 correction `8c84155b02531ca451bf88f7f3451ad0cdae1baa` passed both HA
 matrix jobs, HACS validation and Hassfest without ignores and was fast-forwarded
-to main. P7.2 practical regression of that exact code still needs confirmation.
+to main. P7.2 targeted practical regression has been confirmed (6/6).
 The first public release is prepared using the existing manifest version
 0.5.0; bilingual release notes are in [docs/release-notes-0.5.0.md](docs/release-notes-0.5.0.md).
 Release preparation is documentation-only; no tag or publication has occurred.
+P7.3 documentation commit `da74fbbbd31984a30338fae78fafa4c7d216fef5`
+passed [both HA jobs](https://github.com/ksandig/hass-gas-calorific-value/actions/runs/52344515458),
+[HACS validation](https://github.com/ksandig/hass-gas-calorific-value/actions/runs/52344515533)
+and [Hassfest](https://github.com/ksandig/hass-gas-calorific-value/actions/runs/52344515537)
+and was fast-forwarded to main. The release tag must point to the final
+verified commit, including this acceptance record.
 
 
-After P7.2 passes and explicit project-lead release authorization:
+After explicit project-lead release authorization (P7.2 has passed):
 - Confirm clean main and both HA matrix jobs plus HACS/Hassfest on exact
   release commit; no validation ignores.
-- Agree initial version (current manifest is 0.5.0) and release notes; replace
-  prerelease wording in README before creating the approved final tag and
-  full GitHub release. Version, tag and changelog must match.
+- Confirm the prepared version 0.5.0 and release notes; create the approved
+  final tag and full GitHub release. Version, tag and changelog must match.
 - Install tagged release from HACS as custom repository on HA-Test, rather
   than assuming main-branch testing verifies release distribution.
 - Only after successful release installation and separate approval submit an
