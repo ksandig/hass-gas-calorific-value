@@ -1,12 +1,12 @@
 # Gas Calorific Value (GCV)
 
-Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. Providers: inetz and MITNETZ GAS (Germany). This is an independent project, not affiliated with any network operator or Home Assistant.
+Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. Supported operators: see the [README](../README.md). This is an independent project, not affiliated with any network operator or Home Assistant.
 
 [Back to overview](../README.md) — development documentation, no release yet.
 
 ## Features (P1 + P2)
 
-- UI setup: inetz, MITNETZ GAS or manual value, required volume correction factor, optional fallback value.
+- UI setup: supported operator or manual value, required volume correction factor, optional fallback value.
 - Daily retrieval of the preceding 12 completed months, local persistent cache, protection against missing/invalid responses. No authentication or extra service account.
 - Separate sensors: latest calorific value (kWh/m³), month, data status, last successful retrieval, correction factor and effective conversion factor (kWh/m³). Existing P1 entries without a correction factor show unknown until configured.
 - Several independent entries, DE/EN translations, no changes to existing meters. Optional hourly gas energy conversion and backfill from an existing m³ recorder statistic; independent external kWh statistics.
@@ -72,3 +72,9 @@ Price sensors show current price, next price and next change (including expiry w
 The energy sensor's `periods` includes `cost`, `known_cost`, `cost_partial`, `cost_estimated` and `unknown_cost_hours`, with `cost_currency` on the sensor. The cost display has no state class or additional long-term sum statistic, since it is retrospectively editable. See [Markdown cards with costs](../examples/dashboard-markdown-costs-de.yaml) (* marks partial periods). For local midnights not aligned with UTC hours, affected hourly costs are estimated proportionally; cards retain the original P2 hour-based period cutoff.
 
 See [P4 acceptance](../P4-ACCEPTANCE.md).
+
+## P6.1 — Public HTML sources
+
+wesernetz and SWM Magdeburg require only the appropriate calorific value district. Stadtwerke Stade, Eichstätt and Bad Salzuflen require no identifier. Correction factor and optional fallback/meter remain unchanged. Multiple independent meters may use the same public district; districts are not unique customer locations.
+
+HTML is fetched via HTTPS; table headers, units and months are validated. Blank months are not guessed. Conflicting or malformed values are reported as failed publications without dropping other months or overwriting previously cached values. See [P6 acceptance](../P6-ACCEPTANCE.md).

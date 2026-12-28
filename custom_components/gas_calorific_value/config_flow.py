@@ -124,6 +124,8 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return await self.async_step_inetz()
                 if provider == PROVIDER_MANUAL:
                     return await self.async_step_manual()
+                if PROVIDERS[provider].public:
+                    return await self.async_step_public()
                 return await self.async_step_remote()
         return self.async_show_form(
             step_id="user",
@@ -153,6 +155,9 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_remote(self, user_input=None):
         return await self._remote_form(self._provider, "remote", user_input)
 
+    async def async_step_public(self, user_input=None):
+        return await self._remote_form(self._provider, "public", user_input)
+
     async def _remote_form(self, provider, step_id, user_input):
         spec = PROVIDERS[provider]
         field = spec.identifier_field
@@ -160,13 +165,24 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             options, errors = _parse_options(user_input, provider)
             try:
-                identifier = spec.normalize(user_input[field])
+                if spec.districts:
+                    # Use readable UI labels but stable stored district keys.
+                    labels = {label: key for key, label in spec.districts.items()}
+                    identifier = spec.normalize(labels[user_input[field]])
+                else:
+                    identifier = spec.normalize(user_input[field] if field else "")
             except (ValueError, KeyError):
                 errors[field] = spec.invalid_error
             if not errors:
-                hashed = hashlib.sha256(identifier.encode()).hexdigest()
-                await self.async_set_unique_id(f"{provider}:{hashed}")
-                self._abort_if_unique_id_configured()
+                # Many independent meters can share a public district. Only
+                # customer-specific identifiers identify a unique location.
+                if not spec.public:
+                    hashed = hashlib.sha256(identifier.encode()).hexdigest()
+                    await self.async_set_unique_id(f"{provider}:{hashed}")
+                    self._abort_if_unique_id_configured()
+                entry_data = {CONF_PROVIDER: provider}
+                if field:
+                    entry_data[field] = identifier
                 today = dt_util.now().date()
                 unavailable = False
                 try:
@@ -188,35 +204,44 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             else "no_data"
                         )
                 except UnknownIdentifier:
-                    errors[field] = "unknown_identifier"
+                    errors[field or "base"] = "unknown_identifier"
                 except ProviderUnavailable:
                     unavailable = True
                     errors["base"] = "cannot_connect"
                 except ProviderError:
                     errors["base"] = "cannot_connect"
                 if unavailable and CONF_FALLBACK in options:
-                    self._fallback_data = {CONF_PROVIDER: provider, field: identifier}
+                    self._fallback_data = entry_data
                     self._fallback_options = options
                     return await self.async_step_fallback_confirm()
                 if not errors:
                     return self.async_create_entry(
                         title=self._name,
-                        data={CONF_PROVIDER: provider, field: identifier},
+                        data=entry_data,
                         options=options,
                     )
+        fields = {}
+        if field:
+            marker = vol.Required(
+                field,
+                description={"suggested_value": user_input[field]}
+                if user_input is not None and field in user_input
+                else None,
+            )
+            fields[marker] = (
+                SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(spec.districts.values()),
+                        mode=SelectSelectorMode.DROPDOWN,
+                        sort=False,
+                    )
+                )
+                if spec.districts
+                else str
+            )
         return self.async_show_form(
             step_id=step_id,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        field,
-                        description={"suggested_value": user_input[field]}
-                        if user_input is not None and field in user_input
-                        else None,
-                    ): str,
-                    **_numeric_schema(provider, user_input),
-                }
-            ),
+            data_schema=vol.Schema({**fields, **_numeric_schema(provider, user_input)}),
             errors=errors,
         )
 

@@ -33,6 +33,11 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 | --- | --- |
 | [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Messlokation (MeLo) |
 | [MITNETZ GAS](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) | Marktlokation (MaLo), Abgleich ausschließlich lokal |
+| [wesernetz](https://www.wesernetz.de/fuer-partner/energielieferanten/gasnetz/strukturdaten-bremen-bremerhaven-stuhr-weyhe-tedinghausen) | Brennwertbezirk |
+| [SWM Magdeburg](https://www.sw-magdeburg.de/gasnetz/gasbeschaffenheit) | Brennwertbezirk |
+| [Stadtwerke Stade](https://www.stadtwerke-stade.de/netzinformationen/netzdaten) | Keine Kennung |
+| [Stadtwerke Eichstätt](https://www.stadtwerke-eichstaett.de/netze/gasnetz/gasabrechnung/) | Keine Kennung |
+| [Stadtwerke Bad Salzuflen](https://www.stwbs.de/netze-und-netzanschluss/gasnetz/abrechnungsbrennwerte) | Keine Kennung |
 | Manuell | Eigener Brennwert |
 
 [Weiteren Netzbetreiber vorschlagen](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — Unreleased (P6.1 development)
+- Five public HTML sources: wesernetz, SWM Magdeburg, Stadtwerke Stade, Eichstätt and Bad Salzuflen.
+- District selection or identifier-free setup; existing customer-specific configurations remain unchanged.
+- Shared HTML parsing and bounded retrieval, month-specific conflict handling and synthetic regression tests.
+
 ## 0.4.3 — Unreleased (P5 acceptance corrections)
 - Empty initial provider field, sorted operator labels with manual last, visible names in the selector and device information.
 - Original nostalgic gas meter with optional reed contact, documented example montage.

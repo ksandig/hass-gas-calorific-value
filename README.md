@@ -33,6 +33,11 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 | --- | --- |
 | [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Metering location (MeLo) |
 | [MITNETZ GAS](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) | Market location (MaLo), matched locally |
+| [wesernetz](https://www.wesernetz.de/fuer-partner/energielieferanten/gasnetz/strukturdaten-bremen-bremerhaven-stuhr-weyhe-tedinghausen) | Calorific value district |
+| [SWM Magdeburg](https://www.sw-magdeburg.de/gasnetz/gasbeschaffenheit) | Calorific value district |
+| [Stadtwerke Stade](https://www.stadtwerke-stade.de/netzinformationen/netzdaten) | No identifier |
+| [Stadtwerke Eichstätt](https://www.stadtwerke-eichstaett.de/netze/gasnetz/gasabrechnung/) | No identifier |
+| [Stadtwerke Bad Salzuflen](https://www.stwbs.de/netze-und-netzanschluss/gasnetz/abrechnungsbrennwerte) | No identifier |
 | Manual | User-entered calorific value |
 
 [Request another network operator](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Network operators are not the same as gas suppliers.

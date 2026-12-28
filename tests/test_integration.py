@@ -613,7 +613,16 @@ async def test_provider_selector_dropdown(hass):
     assert [
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
-    ] == ["inetz GmbH", "MITNETZ GAS", "Manual"]
+    ] == [
+        "inetz GmbH",
+        "MITNETZ GAS",
+        "Stadtwerke Bad Salzuflen",
+        "Stadtwerke Eichstätt",
+        "Stadtwerke Stade",
+        "SWM Magdeburg",
+        "wesernetz",
+        "Manual",
+    ]
     field = next(k for k in result["data_schema"].schema if str(k) == "provider")
     import voluptuous as vol
 
@@ -751,8 +760,142 @@ async def test_provider_selector_german(hass):
     assert [
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
-    ] == ["inetz GmbH", "MITNETZ GAS", "Manuell"]
+    ] == [
+        "inetz GmbH",
+        "MITNETZ GAS",
+        "Stadtwerke Bad Salzuflen",
+        "Stadtwerke Eichstätt",
+        "Stadtwerke Stade",
+        "SWM Magdeburg",
+        "wesernetz",
+        "Manuell",
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Test", "provider": "Manuell"}
     )
     assert result["step_id"] == "manual"
+
+
+@pytest.mark.parametrize(
+    "label, provider, district_label, district",
+    [
+        ("wesernetz", "wesernetz", "Bremerhaven", "bremerhaven"),
+        (
+            "SWM Magdeburg",
+            "swm_magdeburg",
+            "SWM-Zone 2 (Pechau, Randau-Calenberge)",
+            "swm_2",
+        ),
+        ("Stadtwerke Stade", "stadtwerke_stade", None, None),
+        ("Stadtwerke Eichstätt", "stadtwerke_eichstaett", None, None),
+        ("Stadtwerke Bad Salzuflen", "stadtwerke_bad_salzuflen", None, None),
+    ],
+)
+async def test_public_provider_flow(hass, label, provider, district_label, district):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Public test", "provider": label}
+    )
+    assert result["step_id"] == "public"
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert "market_location_id" not in fields
+    assert "metering_location_id" not in fields
+    assert ("district" in fields) == (district is not None)
+    if district:
+        assert district_label in fields["district"].config["options"]
+    options = {"volume_correction_factor": "0.95", "energy_conversion_enabled": False}
+    if district:
+        options["district"] = district_label
+    previous = month_key(dt_util.now().date(), -1)
+    with patch(
+        "custom_components.gas_calorific_value.providers.html.HtmlProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.data == {
+            "provider": provider,
+            **({"district": district} if district else {}),
+        }
+        assert entry.runtime_data.data.value == 11.5
+        assert entry.unique_id is None
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_public_same_district_multiple_entries(hass):
+    previous = month_key(dt_util.now().date(), -1)
+    entries = []
+    with patch(
+        "custom_components.gas_calorific_value.providers.html.HtmlProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        for name in ("Meter one", "Meter two"):
+            result = await hass.config_entries.flow.async_init(
+                DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+            )
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {"name": name, "provider": "wesernetz"}
+            )
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"],
+                {
+                    "district": "Bremen",
+                    "volume_correction_factor": "0.95",
+                    "energy_conversion_enabled": False,
+                },
+            )
+            assert result["type"] == FlowResultType.CREATE_ENTRY
+            entries.append(result["result"])
+            await hass.async_block_till_done()
+        assert entries[0].entry_id != entries[1].entry_id
+        for entry in entries:
+            assert entry.data == {"provider": "wesernetz", "district": "bremen"}
+            assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_public_fallback_and_invalid_publication(hass):
+    from custom_components.gas_calorific_value.providers import MonthlyValues
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Public test", "provider": "Stadtwerke Stade"}
+    )
+    options = {
+        "volume_correction_factor": "0.95",
+        "energy_conversion_enabled": False,
+        "fallback_calorific_value": "11.5",
+    }
+    invalid = MonthlyValues()
+    invalid.failed_months[month_key(dt_util.now().date(), -1)] = "invalid_publication"
+    with patch(
+        "custom_components.gas_calorific_value.providers.html.HtmlProvider.fetch",
+        new=AsyncMock(return_value=invalid),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+        assert result["step_id"] == "public"
+        assert result["errors"] == {"base": "cannot_connect"}
+    with patch(
+        "custom_components.gas_calorific_value.providers.html.HtmlProvider.fetch",
+        new=AsyncMock(side_effect=ProviderUnavailable("Offline")),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+        assert result["step_id"] == "fallback_confirm"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.runtime_data.data.status == "manual_fallback"
+        assert entry.runtime_data.data.value == 11.5
+        assert await hass.config_entries.async_unload(entry.entry_id)

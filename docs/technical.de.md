@@ -1,10 +1,10 @@
 # Gas Calorific Value (GCV)
 
-Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Anbieter: inetz GmbH und MITNETZ GAS. Unabhängiges Projekt.
+Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Unterstützte Anbieter: siehe [README](../README.de.md). Unabhängiges Projekt.
 
 [Zur Übersicht](../README.de.md) — Entwicklungsdokumentation, noch kein Release.
 
-Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz, MITNETZ GAS oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Bei vorübergehender Nichterreichbarkeit ist eine Einrichtung mit Ersatzbrennwert nach ausdrücklicher Bestätigung möglich; die Kennung ist dann noch nicht verifiziert. Ungültige Antworten oder ausdrücklich unbekannte Kennungen werden bei der Einrichtung nicht übergangen. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
+Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: einen unterstützten Netzbetreiber oder den manuellen Modus auswählen. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Bei vorübergehender Nichterreichbarkeit ist eine Einrichtung mit Ersatzbrennwert nach ausdrücklicher Bestätigung möglich; die Kennung ist dann noch nicht verifiziert. Ungültige Antworten oder ausdrücklich unbekannte Kennungen werden bei der Einrichtung nicht übergangen. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
 
 Die Integration fragt täglich die letzten zwölf abgeschlossenen Monate ab und hält veröffentlichte Werte lokal im Cache. Sie stellt Brennwert, Bezugsmonat, Datenstatus, letzte erfolgreiche Abfrage, Zustandszahl und Umrechnungsfaktor zur Verfügung. Ohne Zustandszahl bleiben die beiden zugehörigen Sensoren unbekannt. Die Bestandsentitäten bleiben unverändert. Bei aktiviertem Schalter „Gasverbrauch in kWh umrechnen“ ist ein vorhandener Gaszähler mit m³-Summenstatistik erforderlich. Ohne Umrechnung werden ausschließlich Brennwerte und Faktoren bereitgestellt.
 
@@ -56,3 +56,9 @@ Die Preisentitäten zeigen den aktuellen und nächsten Arbeitspreis sowie den n�
 Die Energieentität erhält in `periods` zusätzlich `cost`, `known_cost`, `cost_partial`, `cost_estimated` und `unknown_cost_hours`, sowie das Attribut `cost_currency`. Die Kostenentität ist eine Anzeige ohne eigene Langzeit-Summenstatistik (gerade weil rückwirkende Änderungen möglich sind). Das Beispiel [Markdown-Karten mit Kosten](../examples/dashboard-markdown-costs-de.yaml) zeigt die Beträge mit vorhandenen Stundenperioden; * kennzeichnet Teilzeiträume. Bei nicht stündlich ausgerichteten lokalen Tagesgrenzen werden Kosten eines betroffenen UTC-Stundenintervalls proportional geschätzt; die Periodenkarten behalten die bestehende stündliche P2-Abgrenzung.
 
 Siehe [P4-Abnahme](../P4-ACCEPTANCE.md).
+
+## P6.1 – Öffentliche HTML-Quellen
+
+wesernetz und SWM Magdeburg benötigen nur die Auswahl des passenden Brennwertbezirks. Stadtwerke Stade, Eichstätt und Bad Salzuflen benötigen keine Kennung. Zustandszahl und optionaler Ersatzwert/Gaszähler bleiben unverändert. Mehrere unabhängige Gaszähler können denselben Bezirk nutzen; öffentliche Bezirke sind keine eindeutigen Lieferstellen.
+
+Die Integration lädt HTML per HTTPS, wertet Tabellenköpfe, Einheiten und Monate aus und speichert nur validierte Monatswerte. Leere Monate werden nicht geschätzt. Widersprüchliche oder fehlerhafte Monatswerte werden als fehlgeschlagene Veröffentlichung gemeldet, ohne andere Monate zu verwerfen oder bereits vorhandene Cachewerte zu überschreiben. Siehe [P6-Abnahme](../P6-ACCEPTANCE.md).

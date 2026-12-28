@@ -15,17 +15,17 @@ daily updates, cache, energy calculations, statistics and sensors remain shared.
    Both month keys use inclusive YYYYMM; return only actual published values in
    kWh/m³ for that period. Return an empty mapping for genuinely absent data;
    raise sanitized `ProviderError` on whole-range connection, parsing or
-   conflicting data errors. For independently published monthly documents,
+   conflicting data errors. For independently published monthly documents or independently validated rows,
    return `MonthlyValues` (a dict subclass) with successfully validated values
-   and `failed_months[YYYYMM]` set to the fixed reason code `download_failed`
-   or `invalid_workbook` for isolated failures. Use `temporarily_unavailable` only for confirmed temporary transport/service failures; raise `ProviderUnavailable` for whole-range temporary failures. Do not classify TLS errors, invalid responses, or unknown identifiers as temporary outages. This also distinguishes a
+   and `failed_months[YYYYMM]` set to the fixed reason code `download_failed`,
+   `invalid_workbook`, or `invalid_publication` for isolated failures. Use `temporarily_unavailable` only for confirmed temporary transport/service failures; raise `ProviderUnavailable` for whole-range temporary failures. Do not classify TLS errors, invalid responses, or unknown identifiers as temporary outages. This also distinguishes a
    failed empty result from a genuinely absent result. Do not attach raw
    errors or URLs. The coordinator retains cached values and retries on
    the next normal poll, which also checks for published revisions.
    Raise `UnknownIdentifier` for a missing identifier in a known mapping.
    Never substitute a guessed district, average or fallback value.
 3. Register a `ProviderSpec` in `providers/registry.py` (identifier field,
-   normalization function, translation error key, factory, display name). Existing identifier
+   normalization function, translation error key, factory, display name). Public sources may set `identifier_field=None` (no ID) or use `CONF_DISTRICT` and a stable key-to-label district mapping. Districts are not unique customer locations, so multiple entries per district are allowed. Existing identifier
    formats can be reused; add new labels to the generic remote configuration
    step and provider selector in strings.json and all translations as needed.
    Inetz retains its original form for backwards compatibility.
@@ -61,4 +61,4 @@ class ExampleProvider:
         raise ProviderError("Provider not implemented")
 ```
 
-See the inetz JSON and MITNETZ GAS XLSX adapters for working patterns.
+See the inetz JSON, MITNETZ GAS XLSX and P6.1 HTML adapters for working patterns. The dependency-free `providers/html.py` helper implements bounded downloads, German month parsing, unit checks, isolated publication failures and a short-lived validated table cache.

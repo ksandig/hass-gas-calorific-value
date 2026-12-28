@@ -44,7 +44,18 @@
       },
       "fallback_confirm": {
         "title": "Mit Ersatzbrennwert einrichten?",
-        "description": "Der Netzbetreiber ist vorübergehend nicht erreichbar. Die Kennung kann noch nicht überprüft werden. Alle mit dem Ersatzbrennwert berechneten Energiewerte sind geschätzt. Sobald veröffentlichte Werte verfügbar sind, werden diese verwendet. Bitte bestätigen oder abbrechen."
+        "description": "Der Netzbetreiber ist vorübergehend nicht erreichbar. Die Quelle kann noch nicht überprüft werden. Alle mit dem Ersatzbrennwert berechneten Energiewerte sind geschätzt. Sobald veröffentlichte Werte verfügbar sind, werden diese verwendet. Bitte bestätigen oder abbrechen."
+      },
+      "public": {
+        "title": "Netzbetreiber konfigurieren",
+        "description": "Die Monatsbrennwerte werden öffentlich bereitgestellt. Falls erforderlich, wählen Sie Ihren Brennwertbezirk. Die Zustandszahl steht auf Ihrer Gasabrechnung. Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
+        "data": {
+          "volume_correction_factor": "Zustandszahl",
+          "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen",
+          "district": "Brennwertbezirk"
+        }
       }
     },
     "error": {
@@ -55,7 +66,8 @@
       "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren.",
       "invalid_malo": "11 Ziffern erforderlich.",
       "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden.",
-      "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen."
+      "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen.",
+      "invalid_district": "Bitte einen gültigen Brennwertbezirk auswählen."
     },
     "abort": {
       "already_configured": "Lokation bereits konfiguriert."

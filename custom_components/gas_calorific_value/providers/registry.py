@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from aiohttp import ClientSession
 
 from ..const import (
+    CONF_DISTRICT,
     CONF_MALO,
     CONF_MELO,
     CONF_PROVIDER,
@@ -15,17 +16,44 @@ from ..const import (
 )
 from ..models import normalize_malo, normalize_melo
 from . import Provider
+from .bad_salzuflen import BadSalzuflenProvider
+from .eichstaett import EichstaettProvider
 from .inetz import InetzProvider
+from .magdeburg import DISTRICTS as MAGDEBURG_DISTRICTS
+from .magdeburg import MagdeburgProvider
 from .mitnetz import MitnetzProvider
+from .stade import StadeProvider
+from .wesernetz import DISTRICTS as WESERNETZ_DISTRICTS
+from .wesernetz import WesernetzProvider
 
 
 @dataclass(frozen=True)
 class ProviderSpec:
-    identifier_field: str
+    identifier_field: str | None
     normalize: Callable[[str], str]
     invalid_error: str
     factory: Callable[[ClientSession, str], Provider]
     display_name: str
+    districts: Mapping[str, str] | None = None
+
+    @property
+    def public(self) -> bool:
+        return self.identifier_field in (None, CONF_DISTRICT)
+
+
+def _district_validator(districts):
+    def normalize(value):
+        if not isinstance(value, str) or value not in districts:
+            raise ValueError("Invalid district")
+        return value
+
+    return normalize
+
+
+def _no_identifier(value):
+    if value != "":
+        raise ValueError("Unexpected identifier")
+    return value
 
 
 PROVIDERS = {
@@ -34,6 +62,43 @@ PROVIDERS = {
     ),
     PROVIDER_MITNETZ: ProviderSpec(
         CONF_MALO, normalize_malo, "invalid_malo", MitnetzProvider, "MITNETZ GAS"
+    ),
+    "wesernetz": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(WESERNETZ_DISTRICTS),
+        "invalid_district",
+        WesernetzProvider,
+        "wesernetz",
+        WESERNETZ_DISTRICTS,
+    ),
+    "swm_magdeburg": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(MAGDEBURG_DISTRICTS),
+        "invalid_district",
+        MagdeburgProvider,
+        "SWM Magdeburg",
+        MAGDEBURG_DISTRICTS,
+    ),
+    "stadtwerke_stade": ProviderSpec(
+        None,
+        _no_identifier,
+        "invalid_provider",
+        StadeProvider,
+        "Stadtwerke Stade",
+    ),
+    "stadtwerke_eichstaett": ProviderSpec(
+        None,
+        _no_identifier,
+        "invalid_provider",
+        EichstaettProvider,
+        "Stadtwerke Eichstätt",
+    ),
+    "stadtwerke_bad_salzuflen": ProviderSpec(
+        None,
+        _no_identifier,
+        "invalid_provider",
+        BadSalzuflenProvider,
+        "Stadtwerke Bad Salzuflen",
     ),
 }
 
@@ -63,11 +128,11 @@ def provider_choices(language: str) -> dict[str, str]:
 def create_provider(
     provider_id: str, session: ClientSession, identifier: str
 ) -> Provider:
-    return PROVIDERS[provider_id].factory(session, identifier)
+    spec = PROVIDERS[provider_id]
+    return spec.factory(session, spec.normalize(identifier))
 
 
 def provider_from_entry(data: Mapping, session: ClientSession) -> Provider:
     provider = data[CONF_PROVIDER]
-    return create_provider(
-        provider, session, data[PROVIDERS[provider].identifier_field]
-    )
+    field = PROVIDERS[provider].identifier_field
+    return create_provider(provider, session, data[field] if field else "")
