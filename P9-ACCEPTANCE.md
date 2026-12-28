@@ -576,3 +576,48 @@ name independent of option captions. The browser test still requires the
 exact accessible name and verifies the selected service and cleared invoice
 inputs. A local JavaScript regression test covers the shared selector in both
 languages; the full browser rerun remains a CI gate.
+
+
+## P9.8 — Versioned beta and practical acceptance
+
+P9.7 fix `97e0fed2841c0f574ce83a5fc9d4e272cfe2dfa3`:
+GCV tests #48, HACS validation #32 and Hassfest #32 completed successfully.
+Prepare manifest version 0.6.0-beta.1 on the feature branch only.
+Publish tag v0.6.0-beta.1 as a GitHub pre-release (not Latest) only after
+the exact versioned commit has passed all CI gates. Keep v0.5.0 and main
+untouched throughout practical testing.
+
+### HA-Test checklist (pending)
+
+a. Back up HA and record existing GCV entries, entity IDs and statistics.
+b. Select v0.6.0-beta.1 explicitly in HACS (pre-releases), restart; verify
+   version, existing services, sensors and standard dashboard.
+c. Register the bundled module once and create the optional dashboard
+   from the example. No external frontend dependency or automatic changes.
+d. Test service selection, refresh, valid and invalid inclusive dates,
+   day/week/month/year buckets, independent comparison, estimates and gaps.
+e. Configure dated billing terms, including a real tariff boundary, base
+   charge, price basis and VAT. Verify work/base/net/gross totals independently.
+f. Enter synthetic or private invoice sections including meter replacement
+   and reading types; compare reported and measured figures with differing
+   coverage. Verify no fabricated values for pre-meter-history intervals.
+g. Check source-quality details, negative transitions and missing/partial
+   periods; verify analysis does not repair or change source statistics.
+h. Export CSV and JSON; check locale, unknown values and that exports
+   represent the active view. Verify transient invoice inputs on service
+   change and navigation.
+i. Test German and English, desktop and narrow/mobile layout, keyboard use,
+   and dashboard visibility configured in HA. Verify existing entity read
+   permissions, not a new GCV administrator role.
+j. Reload/restart; verify unchanged entity IDs and recorder statistics,
+   restored billing terms and no regression in standard consumption periods.
+k. Back up new billing terms, remove the optional dashboard/resource,
+   explicitly install v0.5.0 in HACS and restart. Verify baseline services,
+   sensors, standard dashboard and statistics. Do not edit unknown beta
+   options from the old version without a separate backup.
+l. Reinstall beta and verify normal operation, including saved billing terms
+   (restore backup if needed). Record findings before production or stable
+   promotion.
+
+No practical HA-Test result is implied by synthetic CI. Stable promotion,
+main merge and HACS catalog changes require separate approval.

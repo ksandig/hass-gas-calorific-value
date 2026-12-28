@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0-beta.1 — Optional analysis dashboard (pre-release)
+
+See [beta release notes](docs/release-notes-0.6.0-beta.1.md) and
+[dashboard installation](docs/analysis-dashboard.md).
+
+- Bundled optional DE/EN analysis dashboard with arbitrary inclusive date
+  ranges, calendar charts, independently dated comparison and quality details.
+- Invoice comparison with separate meter sections and reported/measured values.
+- Dated billing conditions for base charges, explicit net/gross price basis and
+  VAT; existing work-price sensors and standard dashboards remain unchanged.
+- Read-only analysis API respects existing Home Assistant entity read permissions.
+- Local CSV/JSON export, no stored invoice inputs or external frontend assets.
+- Beta for practical testing; no forecasts, advance payments or credits.
+
 ## 0.5.0 — First public release
 
 See [release notes](docs/release-notes-0.5.0.md) for highlights, installation and limitations.
