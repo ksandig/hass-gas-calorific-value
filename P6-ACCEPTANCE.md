@@ -104,7 +104,7 @@ CI fixtures are synthetic and network-free.
 - Bonn: four H-gas districts, current HTML and historical PDF; pre-2024 history not assigned.
 - Neuss: May–July 2025 in remaining network are explicitly ambiguous, not estimated by the adapter.
 - Erfurt: household districts, monthly billing section only; through July 2026 the former district 01 matrix diagonal applies, from August 2026 use the individual published district. GuD not selectable.
-- Confirm reload/restart, no regressions in existing entries. With thirteen selectable entries including Manual the HA native selector no longer needs free text. Empty initial selection remains P6.5.
+- Confirm reload/restart, no regressions in existing entries. The development frontend can search without custom values with more than twelve options; released HA 2026.12 still needs custom-value mode (P6.5 correction). Empty initial selection remains P6.5.
 
 ## P6.4 — Energienetze Mittelrhein (enm)
 
@@ -203,12 +203,18 @@ The official public BVOE frontend inspected on 28 December 2026 confirms:
 
 ## P6.5 — Provider selector and combined HA-Test acceptance
 
-Implementation: explicit empty string first, default empty string; only
+Implementation: visually empty nonbreaking-space sentinel first and as default;
+only
 registered provider names map to IDs. Blank submit (including omitted field)
 must return the existing localized provider-selection error and must not
 create a service. Fifteen real choices (14 operators and Manual), plus
-the empty sentinel; alphabetical operators, Manual last, native search
-without arbitrary custom values. Existing config entries and IDs unchanged.
+the blank sentinel; alphabetical operators, Manual last. HA frontend 20261125.7
+(as shipped with Core 2026.12.3) requires custom-value mode for single-select
+search, regardless of the number of options. The native custom-item action is
+therefore visible, but unsupported values are rejected by the backend.
+A nonbreaking space keeps the field visually blank while the picker renders
+the small native overline label. The later development frontend's automatic
+search threshold is not assumed to be available in released HA. Existing config entries and IDs unchanged.
 The empty value is not a provider, is never saved, and is not counted as one.
 CI covers German and English option order, blank default, omitted/blank
 submission rejection, arbitrary text rejection, and successful Manual
@@ -219,8 +225,8 @@ is subject to visual acceptance.
 
 | ID | Test | Expected |
 | --- | --- | --- |
-| P6.5a | Add integration, before interacting | Name set; provider visible field blank; 14 operators + Manual |
-| P6.5b | Open, search middle of operator name, choose a result | Native search filters; friendly name shown; no custom-item action |
+| P6.5a | Add integration, before interacting | Name set; provider visible field blank with small native label; 14 operators + Manual |
+| P6.5b | Open, search middle of operator name, choose a result | Native search filters; friendly name shown; custom-item action may appear but unsupported input is rejected |
 | P6.5c | Submit without selection | Localized invalid-provider error; no service created |
 | P6.5d | Inspect German and English lists | Operators sorted; Manual last; changing selection works |
 | P6.5e | Existing inetz, MITNETZ GAS and manual entries | Reload/restart; same entity/statistic IDs, settings, histories and costs |

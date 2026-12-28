@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.5.0 — Unreleased (P6.1–P6.5 development)
-- Provider selector starts blank; empty or omitted selection rejected, normal searchable dropdown, Manual last.
+- Provider selector starts visually blank with a small native label; empty, omitted or unsupported selection rejected; searchable native picker on HA 2026.12, Manual last.
 - Netze BW: verified public address-based monthly API, explicit address consent text, address matching and network responsibility validation, bounded requests and short-lived browser configuration. Fourteen automatic operators plus Manual.
 - Energienetze Mittelrhein (monthly XLSX worksheets; numeric district, including temporarily unnamed monthly sheets). Thirteen automatic operators plus Manual at P6.4.
 - Bonn-Netz (HTML/PDF archive), Stadtwerke Neuss (rolling PDF with L/H-gas transition), SWE Erfurt Netz (monthly PDF index and billing matrices).

@@ -608,13 +608,13 @@ async def test_provider_selector_dropdown(hass):
     )
     fields = {str(k): v for k, v in result["data_schema"].schema.items()}
     assert fields["provider"].config["mode"] == "dropdown"
-    assert fields["provider"].config["custom_value"] is False
+    assert fields["provider"].config["custom_value"] is True
     assert fields["provider"].config["sort"] is False
     assert [
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
-        "",
+        "\u00a0",
         "Bonn-Netz",
         "Energienetze Mittelrhein",
         "inetz GmbH",
@@ -632,19 +632,18 @@ async def test_provider_selector_dropdown(hass):
         "Manual",
     ]
     field = next(k for k in result["data_schema"].schema if str(k) == "provider")
-    import voluptuous as vol
-
-    assert field.default() == ""
-    with pytest.raises(vol.Invalid):
-        await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
+    assert field.default() == "\u00a0"
+    # The native custom-value picker can submit arbitrary strings, but none
+    # of these may advance the config flow or create a service.
+    for invalid in ("not-a-provider", "", " ", "\u00a0", "netze_bw"):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"name": "Search", "provider": invalid}
         )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Search", "provider": ""}
-    )
-    assert result["step_id"] == "user"
-    assert result["errors"] == {"provider": "invalid_provider"}
-    assert result["data_schema"]({"name": "Search"})["provider"] == ""
+        assert result["step_id"] == "user"
+        assert result["errors"] == {"provider": "invalid_provider"}
+        field = next(k for k in result["data_schema"].schema if str(k) == "provider")
+        assert field.default() == "\u00a0"
+    assert result["data_schema"]({"name": "Search"})["provider"] == "\u00a0"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Search", "provider": "Manual"}
     )
@@ -775,7 +774,7 @@ async def test_provider_selector_german(hass):
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
-        "",
+        "\u00a0",
         "Bonn-Netz",
         "Energienetze Mittelrhein",
         "inetz GmbH",

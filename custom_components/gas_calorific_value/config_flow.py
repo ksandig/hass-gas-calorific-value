@@ -45,6 +45,9 @@ from .providers.registry import PROVIDERS, create_provider, provider_choices
 from .tariffs import Tariff, TariffBook, TariffError
 
 NAME = "name"
+# A nonbreaking space is visually empty but floats the native picker label.
+# It must never map to a provider ID or be persisted.
+_PROVIDER_PLACEHOLDER = "\u00a0"
 
 
 def _numeric_schema(provider: str, previous: dict | None = None) -> dict:
@@ -136,18 +139,17 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(NAME, default=name): str,
-                    vol.Required(CONF_PROVIDER, default=""): SelectSelector(
+                    vol.Required(
+                        CONF_PROVIDER, default=_PROVIDER_PLACEHOLDER
+                    ): SelectSelector(
                         SelectSelectorConfig(
-                            # Empty first option prevents the native frontend
-                            # from preselecting a real operator on initial load.
-                            # It is deliberately absent from the valid mapping.
-                            options=["", *choices],
+                            # HA 2026.12's single-select picker only offers
+                            # search with custom_value, regardless of list size.
+                            # Strict provider validation remains above.
+                            options=[_PROVIDER_PLACEHOLDER, *choices],
                             mode=SelectSelectorMode.DROPDOWN,
                             sort=False,
-                            # Current HA frontend only forces native search for
-                            # >12 options; for short lists keep search with
-                            # explicit backend validation of free text.
-                            custom_value=len(choices) + 1 <= 12,
+                            custom_value=True,
                         )
                     ),
                 }
