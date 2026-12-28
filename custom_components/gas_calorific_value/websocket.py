@@ -17,11 +17,13 @@ from homeassistant.util import dt as dt_util
 from .analysis import analyze_period
 from .const import DOMAIN
 from .energy import HOUR, AnalysisLedger, EnergyHistory
+from .invoice import Invoice, InvoiceError, compare_invoice
 
 _LOGGER = logging.getLogger(__name__)
 
 LIST_COMMAND = f"{DOMAIN}/analysis/entries"
 QUERY_COMMAND = f"{DOMAIN}/analysis/period"
+INVOICE_COMMAND = f"{DOMAIN}/analysis/invoice"
 LIMIT_KEY = f"{DOMAIN}.analysis_limit"
 READY_STATES = frozenset({"ready", "estimated", "partial"})
 _DATE = vol.All(
@@ -35,6 +37,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     hass.data[LIMIT_KEY] = asyncio.Semaphore(2)
     websocket_api.async_register_command(hass, websocket_entries)
     websocket_api.async_register_command(hass, websocket_period)
+    websocket_api.async_register_command(hass, websocket_invoice)
 
 
 def _energy(entry: ConfigEntry | None) -> EnergyHistory | None:
@@ -118,6 +121,23 @@ def websocket_entries(hass, connection, msg):
 @websocket_api.async_response
 async def websocket_period(hass, connection, msg):
     """Analyze one bounded date range using only a captured ledger generation."""
+    await _async_analysis(hass, connection, msg, comparison=False)
+
+
+@websocket_api.websocket_command(
+    {
+        "type": INVOICE_COMMAND,
+        vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("invoice"): dict,
+    }
+)
+@websocket_api.async_response
+async def websocket_invoice(hass, connection, msg):
+    """Compare one invoice and all its sections on the same ledger."""
+    await _async_analysis(hass, connection, msg, comparison=True)
+
+
+async def _async_analysis(hass, connection, msg, *, comparison: bool):
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     energy = _energy(entry)
     if energy is None or not _can_read(hass, connection, entry):
@@ -128,7 +148,15 @@ async def websocket_period(hass, connection, msg):
         connection.send_error(msg["id"], "analysis_unavailable", "No analysis data yet")
         return
     try:
-        first, last = date.fromisoformat(msg["from"]), date.fromisoformat(msg["to"])
+        if comparison:
+            function = compare_invoice
+            args = (Invoice.parse(msg["invoice"]),)
+        else:
+            function = analyze_period
+            args = (date.fromisoformat(msg["from"]), date.fromisoformat(msg["to"]))
+    except InvoiceError as err:
+        connection.send_error(msg["id"], "invalid_invoice", str(err))
+        return
     except ValueError:
         connection.send_error(msg["id"], "invalid_date_range", "Invalid analysis dates")
         return
@@ -143,12 +171,11 @@ async def websocket_period(hass, connection, msg):
     async with limit:
         try:
             result = await hass.async_add_executor_job(
-                analyze_period,
+                function,
                 ledger.samples,
                 ledger.totals,
                 ledger.quality,
-                first,
-                last,
+                *args,
                 now,
                 ledger.timezone,
                 ledger.tariffs,
@@ -179,6 +206,6 @@ async def websocket_period(hass, connection, msg):
         {
             "entry_id": msg["entry_id"],
             **_metadata(energy, ledger, dt_util.utcnow()),
-            "period": result,
+            ("comparison" if comparison else "period"): result,
         },
     )

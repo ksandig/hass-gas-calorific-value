@@ -25,7 +25,12 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 from custom_components.gas_calorific_value.analysis import analyze_period
 from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.energy import HOUR
-from custom_components.gas_calorific_value.websocket import LIST_COMMAND, QUERY_COMMAND
+from custom_components.gas_calorific_value.invoice import compare_invoice
+from custom_components.gas_calorific_value.websocket import (
+    INVOICE_COMMAND,
+    LIST_COMMAND,
+    QUERY_COMMAND,
+)
 
 METER = "sensor.analysis_test_meter"
 
@@ -94,6 +99,14 @@ def _query(entry, day):
         "entry_id": entry.entry_id,
         "from": day.isoformat(),
         "to": day.isoformat(),
+    }
+
+
+def _invoice_query(entry, day, **invoice):
+    return {
+        "type": INVOICE_COMMAND,
+        "entry_id": entry.entry_id,
+        "invoice": {"from": day.isoformat(), "to": day.isoformat(), **invoice},
     }
 
 
@@ -168,7 +181,7 @@ async def test_read_only_user_allowed(
 ):
     entry, day, *_ = meter_entry
     client = await hass_ws_client(access_token=hass_read_only_access_token)
-    for msg in ({"type": LIST_COMMAND}, _query(entry, day)):
+    for msg in ({"type": LIST_COMMAND}, _query(entry, day), _invoice_query(entry, day)):
         response = await _send(client, msg)
         assert response["success"]
     await client.close()
@@ -293,7 +306,7 @@ async def test_parallel_queries_refresh_and_busy(
     calls = []
 
     async def delayed(function, *args):
-        if function is analyze_period:
+        if function in (analyze_period, compare_invoice):
             calls.append(args[0])
             if len(calls) == 2:
                 started.set()
@@ -303,19 +316,24 @@ async def test_parallel_queries_refresh_and_busy(
     monkeypatch.setattr(hass, "async_add_executor_job", delayed)
     clients = [await hass_ws_client() for _ in range(3)]
     try:
-        for client in clients[:2]:
-            await client.send_json_auto_id(_query(entry, day))
+        await clients[0].send_json_auto_id(_query(entry, day))
+        await clients[1].send_json_auto_id(_invoice_query(entry, day, m3=hours))
         await asyncio.wait_for(started.wait(), timeout=5)
-        busy = await _send(clients[2], _query(entry, day))
+        busy = await _send(clients[2], _invoice_query(entry, day))
         assert busy["error"]["code"] == "analysis_busy"
         await energy.async_refresh()
         assert energy.analysis_ledger is not original
         release.set()
-        for client in clients[:2]:
+        for index, client in enumerate(clients[:2]):
             response = await client.receive_json()
             assert response["success"]
             assert response["result"]["stale"]
-            assert response["result"]["period"]["m3"] == hours
+            period = (
+                response["result"]["period"]
+                if index == 0
+                else response["result"]["comparison"]["period"]
+            )
+            assert period["m3"] == hours
         assert all(samples is original.samples for samples in calls)
     finally:
         release.set()
@@ -374,19 +392,21 @@ async def test_regular_user_allowed_and_entity_permissions(
     client = await hass_ws_client(
         access_token=hass.auth.async_create_access_token(token)
     )
-    for msg in ({"type": LIST_COMMAND}, _query(entry, day)):
+    for msg in ({"type": LIST_COMMAND}, _query(entry, day), _invoice_query(entry, day)):
         assert (await _send(client, msg))["success"]
     # Existing HA entity permissions, not a GCV-specific role.
     user.mock_policy({"entities": {"entity_ids": {"sensor.unrelated": {"read": True}}}})
     assert (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"] == []
-    denied = await _send(client, _query(entry, day))
-    assert denied["error"]["code"] == "not_found"
+    for msg in (_query(entry, day), _invoice_query(entry, day)):
+        denied = await _send(client, msg)
+        assert denied["error"]["code"] == "not_found"
     entity_id = er.async_get(hass).async_get_entity_id(
         "sensor", DOMAIN, f"{entry.entry_id}_energy_total"
     )
     assert entity_id
     user.mock_policy({"entities": {"entity_ids": {entity_id: {"read": True}}}})
     assert (await _send(client, _query(entry, day)))["success"]
+    assert (await _send(client, _invoice_query(entry, day)))["success"]
     assert len((await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]) == 1
     await client.close()
 
@@ -439,4 +459,142 @@ async def test_unexpected_error_is_sanitized(hass_ws_client, meter_entry, caplog
         assert "Gas analysis query failed (RuntimeError)" in caplog.text
         assert (await _send(client, _query(entry, day)))["success"]
     finally:
+        await client.close()
+
+
+async def test_invoice_query_is_read_only_and_marks_partial_coverage(
+    hass, hass_ws_client, hass_read_only_access_token, recorder_mock, meter_entry
+):
+    entry, day, hours, start, finish = meter_entry
+    energy = entry.runtime_data.energy
+    ledger = energy.analysis_ledger
+    previous = day - timedelta(days=1)
+    query = _invoice_query(
+        entry,
+        day,
+        **{
+            "from": previous.isoformat(),
+            "m3": hours * 2,
+            "kwh": hours * 18,
+            "sections": [
+                {
+                    "from": previous.isoformat(),
+                    "to": previous.isoformat(),
+                    "m3": hours,
+                    "kwh": hours * 9,
+                },
+                {
+                    "from": day.isoformat(),
+                    "to": day.isoformat(),
+                    "m3": hours,
+                    "calorific_value": 10,
+                    "correction_factor": "0,9",
+                },
+            ],
+        },
+    )
+
+    async def read():
+        return await recorder_mock.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start - timedelta(hours=25),
+            finish,
+            {METER, energy.target},
+            "hour",
+            None,
+            {"sum"},
+        )
+
+    original = await read()
+    options = dict(entry.options)
+    client = await hass_ws_client(access_token=hass_read_only_access_token)
+    try:
+        with (
+            patch.object(energy, "async_refresh", new=AsyncMock()) as refresh,
+            patch.object(energy.store, "async_save", new=AsyncMock()) as save,
+            patch(
+                "custom_components.gas_calorific_value.energy.async_add_external_statistics"
+            ) as write,
+        ):
+            response = await _send(client, query)
+            refresh.assert_not_called()
+            save.assert_not_called()
+            write.assert_not_called()
+        assert response["success"]
+        result = response["result"]["comparison"]
+        assert result["kwh"]["invoice"] == hours * 18
+        assert result["kwh"]["known_measured"] == hours * 9
+        assert result["kwh"]["difference"] is None
+        assert result["sections"][0]["kwh"]["status"] == "incomplete_measurement"
+        assert result["sections"][1]["kwh"]["difference"] == 0
+        assert result["sections"][1]["kwh"]["invoice_source"] == "invoice_formula"
+        assert result["invoice"]["sections_complete"]
+        assert await read() == original
+        assert energy.analysis_ledger is ledger
+        assert entry.options == options
+    finally:
+        await client.close()
+
+
+async def test_invoice_validation_and_unavailable_service(hass_ws_client, meter_entry):
+    entry, day, *_ = meter_entry
+    query = _invoice_query(entry, day)
+    client = await hass_ws_client()
+    try:
+        for overrides, code in (
+            ({"invoice": []}, "invalid_format"),
+            (
+                {"invoice": {**query["invoice"], "m3": "invalid private data"}},
+                "invalid_invoice",
+            ),
+            (
+                {"invoice": {**query["invoice"], "customer_id": "private identifier"}},
+                "invalid_invoice",
+            ),
+            (
+                {
+                    "invoice": {
+                        **query["invoice"],
+                        "to": (dt_util.now().date() + timedelta(days=1)).isoformat(),
+                    }
+                },
+                "invalid_date_range",
+            ),
+            ({"entry_id": "no-such-entry"}, "not_found"),
+        ):
+            result = await _send(client, {**query, **overrides})
+            assert not result["success"]
+            assert result["error"]["code"] == code
+            assert "private" not in str(result)
+        entry.runtime_data.energy.analysis_ledger = None
+        assert (await _send(client, query))["error"]["code"] == "analysis_unavailable"
+    finally:
+        await client.close()
+
+
+async def test_inflight_invoice_rejected_after_reload(
+    hass, hass_ws_client, meter_entry, monkeypatch
+):
+    entry, day, *_ = meter_entry
+    executor = hass.async_add_executor_job
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(function, *args):
+        if function is compare_invoice:
+            started.set()
+            await release.wait()
+        return await executor(function, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", delayed)
+    client = await hass_ws_client()
+    try:
+        await client.send_json_auto_id(_invoice_query(entry, day))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        release.set()
+        response = await client.receive_json()
+        assert response["error"]["code"] == "analysis_unavailable"
+    finally:
+        release.set()
         await client.close()
