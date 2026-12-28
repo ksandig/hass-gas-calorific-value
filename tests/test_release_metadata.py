@@ -3,7 +3,10 @@
 import json
 import re
 import struct
+from importlib.metadata import version
 from pathlib import Path
+
+from packaging.requirements import Requirement
 
 from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.providers.registry import PROVIDERS
@@ -22,8 +25,20 @@ def test_manifest_and_runtime_dependencies():
     assert manifest["integration_type"] == "service"
     assert manifest["codeowners"]
     assert manifest["version"] in (ROOT / "CHANGELOG.md").read_text()
-    for requirement in manifest["requirements"]:
-        assert requirement in (ROOT / "requirements-test.txt").read_text()
+    test_requirements = {
+        parsed.name: parsed
+        for line in (ROOT / "requirements-test.txt").read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+        for parsed in (Requirement(line),)
+    }
+    for raw in manifest["requirements"]:
+        requirement = Requirement(raw)
+        assert requirement.name in test_requirements
+        installed = version(requirement.name)
+        assert installed in requirement.specifier
+        assert installed in test_requirements[requirement.name].specifier
+    # HA owns this dependency; a minimum allows its future upgrades.
+    assert "defusedxml>=0.7.1" in manifest["requirements"]
     assert [p.name for p in (ROOT / "custom_components").iterdir() if p.is_dir()] == [
         DOMAIN
     ]
