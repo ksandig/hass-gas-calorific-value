@@ -120,3 +120,26 @@ and requests each complete calendar month separately; a multi-month weighted
 average must never be treated as a monthly value. The calculator's output
 is not legally binding. MaLo-based lookup has not been validated and is not
 enabled; the correction factor is entered from the gas bill.
+
+
+## Troubleshooting and removal
+
+- **Outdated or cached calorific value:** Publications may lag behind the start
+  of a month. The last valid value remains available with its data quality
+  status. The next daily refresh or a manual integration reload retries retrieval.
+- **Gas energy/cost unavailable:** Check that conversion is enabled, the volume
+  correction factor is configured, and the selected gas entity has hourly
+  recorder sum statistics in m³. Recorder must be enabled and record the entity.
+  The first hourly sample is a baseline.
+- **Reporting a problem:** Download GCV diagnostics from Devices & services.
+  Never publish real MeLo/MaLo, addresses, bills or raw HTTP records. Operators
+  may change publication formats without notice.
+- **Removal:** Remove each GCV entry in Devices & services, uninstall the
+  repository from HACS and restart HA. First remove or replace GCV statistics
+  in the Energy Dashboard. The original source meter and its statistics remain
+  untouched. GCV's own long-term statistics are intentionally retained and can
+  be removed via Developer tools → Statistics if desired; the local historical
+  ledgers also remain in HA storage. The entry's calorific-value cache is
+  removed. New entries use a new statistic ID; previous statistics are not
+  automatically reassigned. Back up before any manual storage cleanup; do not
+  edit live HA storage files.

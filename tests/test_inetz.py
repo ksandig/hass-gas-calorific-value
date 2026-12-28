@@ -1,4 +1,5 @@
 import asyncio
+import json
 from unittest.mock import AsyncMock, MagicMock
 
 import aiohttp
@@ -68,9 +69,13 @@ def test_parse_partial_and_empty():
 
 def mock_session(status, response):
     session = MagicMock()
-    session.get.return_value.__aenter__ = AsyncMock(
-        return_value=MagicMock(status=status, json=AsyncMock(return_value=response))
-    )
+    http = MagicMock(status=status)
+
+    async def chunks(_size):
+        yield json.dumps(response).encode()
+
+    http.content.iter_chunked = chunks
+    session.get.return_value.__aenter__ = AsyncMock(return_value=http)
     session.get.return_value.__aexit__ = AsyncMock(return_value=False)
     return session
 
@@ -122,3 +127,12 @@ async def test_tls_failure_not_temporary():
     with pytest.raises(ProviderError) as err:
         await InetzProvider(session, ID).fetch(START, END)
     assert not isinstance(err.value, ProviderUnavailable)
+
+
+async def test_response_size_limit():
+    from custom_components.gas_calorific_value.providers.inetz import MAX_JSON
+
+    session = mock_session(200, {"private": ID + "x" * MAX_JSON})
+    with pytest.raises(ProviderError, match="Provider response too large") as err:
+        await InetzProvider(session, ID).fetch(START, END)
+    assert ID not in str(err.value)

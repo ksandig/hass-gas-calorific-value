@@ -47,6 +47,8 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
         self._history: dict[str, float] = {}
         self._last_success: datetime | None = None
         self._identifier_rejected = False
+        self._source_failure_logged = False
+        self.energy = None
         self.failed_months: dict[str, str] = {}
         self.failed_ranges: list[tuple[str, str]] = []
         self.missing_months: set[str] = set()
@@ -146,4 +148,14 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
         )
         if snapshot is None:
             raise UpdateFailed("No published or fallback calorific value available")
+        # A cached/estimated value remains usable, so the coordinator does not
+        # report a failed update. Log this degraded mode once per incident.
+        if recent_failed and not self._source_failure_logged:
+            _LOGGER.warning(
+                "Recent gas calorific values could not be refreshed; using available data"
+            )
+            self._source_failure_logged = True
+        elif not recent_failed and self._source_failure_logged:
+            _LOGGER.info("Gas calorific value retrieval recovered")
+            self._source_failure_logged = False
         return snapshot

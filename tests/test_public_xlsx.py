@@ -237,3 +237,26 @@ def test_invalid_workbook_and_range():
     with pytest.raises(ProviderError):
         leipzig.parse_workbook(b"not an xlsx", "2")
     assert list(requested_months("999911", "999912")) == ["999911", "999912"]
+
+
+def test_xml_entity_rejected():
+    """The explicitly pinned defusedxml protects the XLSX XML parser."""
+    from zipfile import ZipFile
+
+    import openpyxl
+
+    from custom_components.gas_calorific_value.providers.public_xlsx import workbook
+
+    assert openpyxl.DEFUSEDXML
+    original = xlsx([["safe"]])
+    modified = BytesIO()
+    with ZipFile(BytesIO(original)) as source, ZipFile(modified, "w") as output:
+        for name in source.namelist():
+            raw = source.read(name)
+            if name == "[Content_Types].xml":
+                raw = b'<!DOCTYPE Types [<!ENTITY x "test">]>' + raw.replace(
+                    b"application/xml", b"&x;"
+                )
+            output.writestr(name, raw)
+    with pytest.raises(ProviderError):
+        workbook(modified.getvalue())

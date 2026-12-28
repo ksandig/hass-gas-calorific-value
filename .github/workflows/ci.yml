@@ -7,14 +7,23 @@ permissions:
   contents: read
 jobs:
   tests:
+    name: HA ${{ matrix.ha }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ha: '2025.8.0'
+            python: '3.13'
+          - ha: '2026.10.4'
+            python: '3.14'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-test.txt
-      - run: ruff check --select F,I custom_components tests
+      - run: ruff check --select F,I,ASYNC,B,LOG,PLE,PERF custom_components tests
       - run: ruff format --check custom_components tests
-      - run: python -m pytest -q --disable-socket --allow-unix-socket
+      - run: python -m pytest -q --disable-socket --allow-unix-socket --cov=custom_components.gas_calorific_value --cov-report=term-missing --cov-fail-under=90
       - run: python -m compileall -q custom_components

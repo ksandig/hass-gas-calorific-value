@@ -1,6 +1,7 @@
 # Changelog
 
-## 0.5.0 — Unreleased (P6.1–P6.5 development)
+## 0.5.0 — Unreleased (P7 release preparation)
+- Release hardening: bounded inetz responses, hardened workbook XML parsing, event-based energy sensor updates, deduplicated and sanitized recovery logs, availability and unloaded diagnostics, expanded regression suite and coverage gate.
 - Netze BW address wizard: postal code resolves city, searchable official street list, strict choice validation; no manual spelling of resolved city/street.
 - Provider selector starts visually blank with a small native label; empty, omitted or unsupported selection rejected; searchable native picker on HA 2026.12, Manual last.
 - Netze BW: verified public address-based monthly API, explicit address consent text, address matching and network responsibility validation, bounded requests and short-lived browser configuration. Fourteen automatic operators plus Manual.

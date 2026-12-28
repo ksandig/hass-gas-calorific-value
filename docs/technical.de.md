@@ -107,3 +107,29 @@ und fragt jeden vollständigen Kalendermonat einzeln ab. Ein mengengewichteter
 Mehrmonatswert wird niemals als Monatswert importiert. Die Rechnerauskunft
 ist rechtlich nicht bindend. Der MaLo-Abruf ist noch nicht praktisch validiert
 und deshalb nicht aktiviert; die Zustandszahl wird der Gasabrechnung entnommen.
+
+
+## Fehlersuche und Deinstallation
+
+- **Brennwert veraltet oder zwischengespeichert:** Veröffentlichungen erfolgen
+  nicht immer direkt zum Monatswechsel. Der letzte gültige Wert bleibt mit
+  entsprechendem Datenstatus verfügbar. Die nächste tägliche Abfrage oder ein
+  manuelles Neuladen versucht den Abruf erneut.
+- **Gasenergie/Kosten nicht verfügbar:** Prüfe, ob die Umrechnung aktiviert
+  ist, die Zustandszahl vorliegt und die gewählte Entität eine stündliche
+  Summenstatistik in m³ besitzt. Der Recorder muss aktiv sein und die Entität
+  aufzeichnen. Die erste Stunde dient als Basis.
+- **Fehler melden:** Unter Geräte & Dienste die GCV-Diagnosedaten herunterladen.
+  Keine echten MeLo/MaLo, Adressen, Rechnungen oder HTTP-Rohdaten veröffentlichen.
+  Provider können ihre öffentlichen Datenformate ohne Vorankündigung ändern.
+- **Deinstallation:** Zuerst unter Geräte & Dienste die GCV-Konfigurationen
+  entfernen, danach das Repository in HACS deinstallieren und HA neu starten.
+  Entferne GCV-Statistiken zuvor aus dem Energie-Dashboard bzw. ersetze sie
+  durch die gewünschte Quelle. Die vorhandenen Zähler und ihre Statistiken
+  bleiben unverändert. GCV-eigene Langzeitstatistiken bleiben absichtlich
+  erhalten und können bei Bedarf unter Entwicklerwerkzeuge → Statistik
+  gelöscht werden; die lokalen historischen Ledger bleiben ebenfalls in
+  HA-Speicherdateien erhalten. Die Eintrags-Brennwertcachedatei wird entfernt.
+  Ein neuer Eintrag hat eine neue Statistik-ID; vorhandene Statistiken werden
+  nicht automatisch zugeordnet. Vor manueller Speicherbereinigung ein Backup
+  anlegen; keine aktive HA-Speicherdatei bearbeiten.

@@ -9,7 +9,9 @@ from .const import CONF_PROVIDER
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict:
-    coordinator = entry.runtime_data
+    coordinator = getattr(entry, "runtime_data", None)
+    if coordinator is None or coordinator.data is None:
+        return {"provider": entry.data[CONF_PROVIDER], "status": "unavailable"}
     data = coordinator.data
     return {
         "provider": entry.data[CONF_PROVIDER],

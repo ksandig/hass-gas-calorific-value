@@ -17,6 +17,7 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/ksandig/hass-gas-calorific-value/issues",
   "requirements": [
+    "defusedxml==0.7.1",
     "openpyxl==3.1.5",
     "pypdf==7.4.2"
   ],

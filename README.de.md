@@ -29,6 +29,8 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 
 ## Unterstützte Netzbetreiber
 
+Automatische Quellen derzeit für Deutschland. Der manuelle Modus ist weltweit nutzbar.
+
 | Netzbetreiber | Einrichtung |
 | --- | --- |
 | [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Messlokation (MeLo) |
@@ -51,12 +53,12 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 
 ## Installation
 
-Angestrebte Mindestversion: Home Assistant 2025.8.0. Nach einem Release über HACS als benutzerdefiniertes Repository installieren, Home Assistant neu starten und **Gas Calorific Value** unter Geräte & Dienste hinzufügen.
+Mindestversion: Home Assistant 2025.8.0 (automatisiert getestet). Nach einem Release über HACS als benutzerdefiniertes Repository installieren, Home Assistant neu starten und **Gas Calorific Value** unter Geräte & Dienste hinzufügen.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
 [Einrichtung und Details](docs/technical.de.md) · [Dashboard mit Gasuhr und Kosten](examples/dashboard-full-de.yaml) · [Dashboard-Anleitung](docs/dashboard.md) · [Änderungen](CHANGELOG.md)
 
-Für Entwickler: [Netzbetreiber beitragen](CONTRIBUTING.md).
+[Fehlersuche und Deinstallation](docs/technical.de.md#fehlersuche-und-deinstallation) · [Netzbetreiber beitragen](CONTRIBUTING.md).
 
 Die Werte dienen der Verbrauchsübersicht, nicht der Gasabrechnung. Bestehende Zähler und ihre Statistiken bleiben unverändert. Unabhängiges Projekt.

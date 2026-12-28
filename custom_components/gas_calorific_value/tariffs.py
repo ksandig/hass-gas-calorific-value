@@ -71,7 +71,7 @@ class TariffBook:
         self.tariffs = sorted(
             (Tariff.parse(raw) for raw in tariffs), key=lambda t: t.valid_from
         )
-        for first, second in zip(self.tariffs, self.tariffs[1:]):
+        for first, second in zip(self.tariffs, self.tariffs[1:], strict=False):
             if first.valid_until is None or first.valid_until >= second.valid_from:
                 raise TariffError("base", "overlapping_tariffs")
         self.starts = [t.valid_from for t in self.tariffs]

@@ -19,7 +19,7 @@ from homeassistant.components.recorder.statistics import (
     list_statistic_ids,
     statistics_during_period,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -241,6 +241,7 @@ class EnergyHistory:
         self._stage = "initialization"
         self.listeners = []
         self._running = False
+        self._failure_logged = False
         self._stopped = False
         self._unsub = []
 
@@ -256,14 +257,17 @@ class EnergyHistory:
         self._unsub.append(self.coordinator.async_add_listener(self._schedule))
         await self.async_refresh()
 
+    @callback
     def _schedule(self):
         if not self._stopped:
             self.hass.async_create_task(self.async_refresh())
 
+    @callback
     def async_stop(self):
         self._stopped = True
         for unsubscribe in self._unsub:
             unsubscribe()
+        self._unsub.clear()
 
     async def async_refresh(self, _now=None):
         if self._running or self._stopped:
@@ -273,16 +277,25 @@ class EnergyHistory:
             self.error_stage = None
             self.error_type = None
             await self._refresh()
+            if self._failure_logged and self.status in (
+                "ready",
+                "partial",
+                "estimated",
+            ):
+                _LOGGER.info("Gas energy statistics update recovered")
+                self._failure_logged = False
         except Exception as err:
             # No source paths, entities or customer identifiers in logs.
             self.status = "error"
             self.error_stage = self._stage
             self.error_type = type(err).__name__
-            _LOGGER.warning(
-                "Gas energy statistics update failed at %s (%s); will retry",
-                self.error_stage,
-                self.error_type,
-            )
+            if not self._failure_logged:
+                _LOGGER.warning(
+                    "Gas energy statistics update failed at %s (%s); will retry",
+                    self.error_stage,
+                    self.error_type,
+                )
+                self._failure_logged = True
         finally:
             self._running = False
             if not self._stopped:
@@ -380,12 +393,27 @@ class EnergyHistory:
             )
             if self._stopped:
                 return
-            self.costs = cost_summary(sorted(costs), costs, estimated)
-            self.periods = period_values(
-                self.samples, totals, dt_util.now(), quality, costs, estimated
+            summary = await self.hass.async_add_executor_job(
+                cost_summary, sorted(costs), costs, estimated
+            )
+            periods = await self.hass.async_add_executor_job(
+                period_values,
+                self.samples,
+                totals,
+                dt_util.now(),
+                quality,
+                costs,
+                estimated,
             )
         else:
-            self.periods = period_values(self.samples, totals, dt_util.now(), quality)
+            periods = await self.hass.async_add_executor_job(
+                period_values, self.samples, totals, dt_util.now(), quality
+            )
+        if self._stopped:
+            return
+        if self.tariffs is not None:
+            self.costs = summary
+        self.periods = periods
         self.total = totals[max(totals)]
         self.counts = counts
         self.status = (

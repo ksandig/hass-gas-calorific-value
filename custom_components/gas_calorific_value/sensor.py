@@ -28,6 +28,9 @@ from .coordinator import GasCoordinator
 from .providers.registry import provider_label
 from .tariffs import TariffBook, TariffError
 
+# All sensor values are driven by shared coordinator or local callbacks.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -128,6 +131,7 @@ class EnergySensor(SensorEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "energy_total"
+    _attr_should_poll = False
     _attr_native_unit_of_measurement = "kWh"
     _attr_device_class = SensorDeviceClass.ENERGY
 
@@ -140,6 +144,7 @@ class EnergySensor(SensorEntity):
         )
 
     async def async_added_to_hass(self):
+        await super().async_added_to_hass()
         self.energy.listeners.append(self.async_write_ha_state)
         self.async_on_remove(
             lambda: self.energy.listeners.remove(self.async_write_ha_state)
@@ -148,6 +153,14 @@ class EnergySensor(SensorEntity):
     @property
     def native_value(self):
         return self.energy.total
+
+    @property
+    def available(self):
+        return self.energy.status not in (
+            "error",
+            "no_volume_statistics",
+            "missing_factor",
+        )
 
     @property
     def extra_state_attributes(self):
@@ -184,6 +197,7 @@ class TariffSensor(SensorEntity):
             self._attr_native_unit_of_measurement = f"{currency}/kWh"
 
     async def async_added_to_hass(self):
+        await super().async_added_to_hass()
         self.async_on_remove(
             async_track_time_change(
                 self.hass, self._midnight, hour=0, minute=0, second=0
@@ -222,9 +236,18 @@ class CostSensor(SensorEntity):
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
     async def async_added_to_hass(self):
+        await super().async_added_to_hass()
         self.energy.listeners.append(self.async_write_ha_state)
         self.async_on_remove(
             lambda: self.energy.listeners.remove(self.async_write_ha_state)
+        )
+
+    @property
+    def available(self):
+        return self.energy.status not in (
+            "error",
+            "no_volume_statistics",
+            "missing_factor",
         )
 
     @property

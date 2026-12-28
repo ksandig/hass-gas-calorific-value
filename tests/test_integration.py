@@ -22,6 +22,16 @@ from custom_components.gas_calorific_value.providers import (
 ID = "DE" + "0" * 31
 
 
+def _entry_device(hass, entry):
+    return next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if (DOMAIN, entry.entry_id) in device.identifiers
+    )
+
+
 async def test_manual_config_and_options(hass):
     r = await hass.config_entries.flow.async_init(
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
@@ -43,12 +53,7 @@ async def test_manual_config_and_options(hass):
     entry = r["result"]
     assert entry.runtime_data.data.status == "manual"
     assert entry.data["provider"] == "manual"
-    assert (
-        dr.async_get(hass)
-        .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-        .model
-        == "Manual"
-    )
+    assert _entry_device(hass, entry).model == "Manual"
     assert hass.states.get("sensor.test_gas_conversion_factor").state == "10.35"
     r = await hass.config_entries.options.async_init(entry.entry_id)
     r = await hass.config_entries.options.async_configure(
@@ -84,12 +89,7 @@ async def test_inetz_cache_reload_and_diagnostics(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.runtime_data.data.status == "provisional"
-        assert (
-            dr.async_get(hass)
-            .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-            .model
-            == "inetz GmbH"
-        )
+        assert _entry_device(hass, entry).model == "inetz GmbH"
         assert hass.states.get("sensor.test_gas_conversion_factor").state == "10.35"
         first = entry.runtime_data.data.last_success
         assert ID not in str(await async_get_config_entry_diagnostics(hass, entry))
@@ -375,12 +375,7 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
             "provider": "mitnetz_gas",
             "market_location_id": identifier,
         }
-        assert (
-            dr.async_get(hass)
-            .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-            .model
-            == "MITNETZ GAS"
-        )
+        assert _entry_device(hass, entry).model == "MITNETZ GAS"
         assert identifier not in entry.unique_id
         assert hass.states.get("sensor.mitnetz_test_conversion_factor").state == "10.35"
         assert identifier not in str(
@@ -1193,3 +1188,49 @@ async def test_netze_bw_multiple_cities_and_lookup_failure(hass):
         assert result["description_placeholders"]["city"] == "Andere Stadt"
         assert streets.await_count == 2
         streets.assert_awaited_with("12345", "Andere Stadt")
+
+
+async def test_diagnostics_entry_not_loaded(hass):
+    entry = MockConfigEntry(domain=DOMAIN, data={"provider": "manual"})
+    assert await async_get_config_entry_diagnostics(hass, entry) == {
+        "provider": "manual",
+        "status": "unavailable",
+    }
+
+
+async def test_cached_source_logs_once_and_recovery(hass, caplog):
+    import logging
+
+    previous = month_key(dt_util.now().date(), -1)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={"provider": "inetz", "metering_location_id": ID},
+        options={"volume_correction_factor": 0.9},
+    )
+    entry.add_to_hass(hass)
+    path = "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch"
+    with (
+        caplog.at_level(logging.INFO),
+        patch(
+            path,
+            new=AsyncMock(
+                side_effect=[
+                    {previous: 11.5},
+                    ProviderError("private"),
+                    ProviderError("private"),
+                    {previous: 11.6},
+                ]
+            ),
+        ),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        coordinator = entry.runtime_data
+        for _ in range(3):
+            await coordinator.async_refresh()
+        assert coordinator.data.value == 11.6
+        assert (
+            caplog.text.count("Recent gas calorific values could not be refreshed") == 1
+        )
+        assert caplog.text.count("Gas calorific value retrieval recovered") == 1
+        assert "private" not in caplog.text
+        assert await hass.config_entries.async_unload(entry.entry_id)

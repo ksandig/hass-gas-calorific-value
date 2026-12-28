@@ -11,6 +11,7 @@ from homeassistant.components.recorder.statistics import (
     statistics_during_period,
 )
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import VolumeConverter
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
@@ -19,6 +20,9 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.energy import convert
 from custom_components.gas_calorific_value.models import Snapshot
+
+HAS_UNIT_CLASS = "unit_class" in StatisticMetaData.__annotations__
+VOLUME_UNIT_CLASS = {"unit_class": VolumeConverter.UNIT_CLASS} if HAS_UNIT_CLASS else {}
 
 
 def test_month_boundary_gap_and_correction():
@@ -68,11 +72,15 @@ async def test_real_recorder_import_reload_and_source_preserved(
     def strict_import(hass, metadata, rows):
         assert metadata["unit_class"] == "energy"
         assert metadata["mean_type"] == StatisticMeanType.NONE
-        # Our real 2025.8 database does not have this column.
-        legacy = {key: value for key, value in metadata.items() if key != "unit_class"}
-        return async_add_external_statistics(hass, legacy, rows)
+        # The real 2025.8 database does not have this column; newer ones do.
+        if not HAS_UNIT_CLASS:
+            metadata = {
+                key: value for key, value in metadata.items() if key != "unit_class"
+            }
+        return async_add_external_statistics(hass, metadata, rows)
 
-    monkeypatch.setitem(StatisticMetaData.__annotations__, "unit_class", str)
+    if not HAS_UNIT_CLASS:
+        monkeypatch.setitem(StatisticMetaData.__annotations__, "unit_class", str)
     monkeypatch.setattr(
         "custom_components.gas_calorific_value.energy.async_add_external_statistics",
         strict_import,
@@ -87,6 +95,7 @@ async def test_real_recorder_import_reload_and_source_preserved(
             "source": "recorder",
             "name": None,
             "unit_of_measurement": "m³",
+            **VOLUME_UNIT_CLASS,
             "has_sum": True,
             "mean_type": StatisticMeanType.NONE,
         },
@@ -173,6 +182,7 @@ async def test_real_recorder_revises_previously_imported_month(recorder_mock, ha
             "source": "recorder",
             "name": None,
             "unit_of_measurement": "m³",
+            **VOLUME_UNIT_CLASS,
             "has_sum": True,
             "mean_type": StatisticMeanType.NONE,
         },
@@ -242,6 +252,7 @@ async def test_source_reset_uses_recorder_sum_not_meter_state(recorder_mock, has
         "source": "recorder",
         "name": None,
         "unit_of_measurement": "m³",
+        **VOLUME_UNIT_CLASS,
         "has_sum": True,
         "mean_type": StatisticMeanType.NONE,
     }
@@ -301,6 +312,7 @@ async def test_real_recorder_tariff_revision_preserves_energy_statistics(
             "source": "recorder",
             "name": None,
             "unit_of_measurement": "m³",
+            **VOLUME_UNIT_CLASS,
             "has_sum": True,
             "mean_type": StatisticMeanType.NONE,
         },
@@ -368,3 +380,42 @@ async def test_real_recorder_tariff_revision_preserves_energy_statistics(
     assert entry.runtime_data.energy.total == 18
     assert await read() == original
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_energy_error_log_transition_and_sensor_availability(hass, caplog):
+    import logging
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from custom_components.gas_calorific_value.energy import EnergyHistory
+    from custom_components.gas_calorific_value.sensor import CostSensor, EnergySensor
+
+    entry = MockConfigEntry(domain=DOMAIN, options={"gas_meter": "sensor.test_gas"})
+    energy = EnergyHistory(hass, entry, None)
+    energy.total = 32
+    entry.runtime_data = SimpleNamespace(energy=energy)
+    sensor = EnergySensor(entry)
+    cost_sensor = CostSensor(entry, "EUR")
+    assert not sensor.should_poll
+    assert not cost_sensor.should_poll
+
+    async def recover():
+        energy.status = "ready"
+
+    with (
+        caplog.at_level(logging.INFO),
+        patch.object(
+            energy,
+            "_refresh",
+            new=AsyncMock(side_effect=[ValueError("private"), ValueError("private")]),
+        ),
+    ):
+        await energy.async_refresh()
+        assert not sensor.available and not cost_sensor.available
+        await energy.async_refresh()
+        assert caplog.text.count("Gas energy statistics update failed") == 1
+    with caplog.at_level(logging.INFO), patch.object(energy, "_refresh", new=recover):
+        await energy.async_refresh()
+        assert sensor.available and cost_sensor.available
+        assert caplog.text.count("Gas energy statistics update recovered") == 1
+        assert "private" not in caplog.text

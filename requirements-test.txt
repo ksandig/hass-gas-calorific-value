@@ -1,8 +1,15 @@
-pytest-homeassistant-custom-component==0.13.269
+# CI matrix: HA 2025.8.0 (Python 3.13) and HA 2026.10.4 (Python 3.14).
+pytest-homeassistant-custom-component==0.13.269; python_version < "3.14"
+pytest-homeassistant-custom-component==0.13.375; python_version >= "3.14"
 
 # aiodns 3.5.0 (HA 2025.8) requires the pycares 4.x API.
-pycares<5
+pycares<5; python_version < "3.14"
+
+# Test harness must use the Bluetooth version constrained by HA 2026.10.4.
+# This is not a runtime dependency of GCV.
+habluetooth==7.1.2; python_version >= "3.14"
 
 ruff==0.14.10
 openpyxl==3.1.5
 pypdf==7.4.2
+defusedxml==0.7.1

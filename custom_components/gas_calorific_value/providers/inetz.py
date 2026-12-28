@@ -12,6 +12,7 @@ from ..models import calorific_value, normalize_melo, valid_month
 from . import ProviderError, ProviderUnavailable
 
 URL = "https://www.inetz.de/api/brennwert"
+MAX_JSON = 65536
 NO_DATA = "keine brennwerte im zeitraum vorhanden"
 
 
@@ -69,7 +70,12 @@ class InetzProvider:
                 # Observed inetz 500 for an empty publication period. Inspect only
                 # the known marker; the raw body may contain the customer's ID.
                 try:
-                    payload = await response.json(content_type=None)
+                    raw = bytearray()
+                    async for chunk in response.content.iter_chunked(8192):
+                        if len(raw) + len(chunk) > MAX_JSON:
+                            raise ProviderError("Provider response too large")
+                        raw.extend(chunk)
+                    payload = json.loads(raw)
                 except (ValueError, UnicodeError, aiohttp.ContentTypeError):
                     raise ProviderError("Invalid provider response") from None
                 if response.status != 200:

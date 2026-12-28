@@ -29,6 +29,8 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 
 ## Supported network operators
 
+Automatic sources currently cover Germany. Manual mode is available worldwide.
+
 | Operator | Configuration |
 | --- | --- |
 | [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Metering location (MeLo) |
@@ -51,12 +53,12 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 
 ## Installation
 
-Target minimum Home Assistant version: 2025.8.0. Install as a HACS custom integration once a release is available; restart Home Assistant and add **Gas Calorific Value** under Devices & services.
+Minimum Home Assistant version: 2025.8.0 (automated tests). Install as a HACS custom integration once a release is available; restart Home Assistant and add **Gas Calorific Value** under Devices & services.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
 [Setup and configuration](docs/technical.md) · [Dashboard with gas meter and costs](examples/dashboard-full-de.yaml) · [Dashboard instructions](docs/dashboard.md) · [Changelog](CHANGELOG.md)
 
-For developers: [Contribute a provider](CONTRIBUTING.md).
+[Troubleshooting and removal](docs/technical.md#troubleshooting-and-removal) · [Contribute a provider](CONTRIBUTING.md).
 
 Values and costs are estimates, not a supplier bill. The existing meter and its statistics are never modified. Independent project, not affiliated with any network operator or Home Assistant.
