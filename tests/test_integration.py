@@ -615,6 +615,7 @@ async def test_provider_selector_dropdown(hass):
         for option in fields["provider"].config["options"]
     ] == [
         "Bonn-Netz",
+        "Energienetze Mittelrhein",
         "inetz GmbH",
         "Mainzer Netze",
         "MITNETZ GAS",
@@ -767,6 +768,7 @@ async def test_provider_selector_german(hass):
         for option in fields["provider"].config["options"]
     ] == [
         "Bonn-Netz",
+        "Energienetze Mittelrhein",
         "inetz GmbH",
         "Mainzer Netze",
         "MITNETZ GAS",
@@ -976,5 +978,48 @@ async def test_public_file_provider_flow(
         await hass.async_block_till_done()
         entry = result["result"]
         assert entry.data == {"provider": provider, "district": district_id}
+        assert entry.runtime_data.data.value == 11.5
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_public_enm_numeric_district(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "enm test", "provider": "Energienetze Mittelrhein"}
+    )
+    assert result["step_id"] == "public"
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert fields["district"] is str
+    assert "market_location_id" not in fields
+    options = {
+        "district": "not a district",
+        "volume_correction_factor": "0.95",
+        "energy_conversion_enabled": False,
+    }
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], options)
+    assert result["errors"] == {"district": "invalid_district"}
+    options["district"] = "002"
+    with patch(
+        "custom_components.gas_calorific_value.providers.enm.EnmProvider.fetch",
+        new=AsyncMock(side_effect=UnknownIdentifier("Unknown")),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+    assert result["errors"] == {"district": "unknown_identifier"}
+    previous = month_key(dt_util.now().date(), -1)
+    with patch(
+        "custom_components.gas_calorific_value.providers.enm.EnmProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.data == {"provider": "energienetze_mittelrhein", "district": "2"}
         assert entry.runtime_data.data.value == 11.5
         assert await hass.config_entries.async_unload(entry.entry_id)

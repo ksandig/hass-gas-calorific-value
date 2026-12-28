@@ -20,6 +20,7 @@ from .bad_salzuflen import BadSalzuflenProvider
 from .bonn import DISTRICTS as BONN_DISTRICTS
 from .bonn import BonnProvider
 from .eichstaett import EichstaettProvider
+from .enm import EnmProvider, normalize_district
 from .erfurt import DISTRICTS as ERFURT_DISTRICTS
 from .erfurt import ErfurtProvider
 from .inetz import InetzProvider
@@ -149,6 +150,13 @@ PROVIDERS = {
         ErfurtProvider,
         "SWE Erfurt Netz",
         ERFURT_DISTRICTS,
+    ),
+    "energienetze_mittelrhein": ProviderSpec(
+        CONF_DISTRICT,
+        normalize_district,
+        "invalid_district",
+        EnmProvider,
+        "Energienetze Mittelrhein",
     ),
 }
 

@@ -1,6 +1,6 @@
 # P6 — Provider expansion
 
-Target: 13 automatic operators plus Manual. P6.3 provides twelve automatic
+Target: 13 automatic operators plus Manual. P6.4 provides thirteen automatic
 operators in total; version 0.5.0 is a development build, not a release.
 No changes to existing entry IDs, entity/statistic IDs, gas meter statistics,
 energy/tariff calculations, or manual mode. Selector placeholder work is
@@ -106,3 +106,41 @@ CI fixtures are synthetic and network-free.
 - Neuss: May–July 2025 in remaining network are explicitly ambiguous, not estimated by the adapter.
 - Erfurt: household districts, monthly billing section only; through July 2026 the former district 01 matrix diagonal applies, from August 2026 use the individual published district. GuD not selectable.
 - Confirm reload/restart, no regressions in existing entries. With thirteen selectable entries including Manual the HA native selector no longer needs free text. Empty initial selection remains P6.5.
+
+## P6.4 — Energienetze Mittelrhein (enm)
+
+Original public workbook checked on 28 December 2026. November 2026:
+592 published district numbers. For the 24-month range December 2024–November
+2026, 587 of the current districts have all 24 monthly values; five have
+shorter published histories (2 × 23, 1 × 18, 1 × 13, 1 × 7 months). No
+missing month is invented. Examples: district 2 = 11.473 kWh/m³, district
+351 = 11.471 kWh/m³ for November 2026.
+
+- Use the operator's published mapping table **locally** to determine the
+  district number; enter only this number in GCV. No MaLo or street address
+  is sent or stored by the integration. A text input is used instead of
+  a 592-item selection list. Multiple entries may share the same district.
+- Current and historical worksheets use both cell dates and the named
+  billing-month header. The latest worksheet may be named Tabelle1; its
+  period is determined from the actual cell dates, not the generic title.
+- Test valid and invalid district numbers, leading zeros, unknown districts,
+  isolated malformed sheets, duplicate months, missing history, outage,
+  reload, and existing entries.
+- Thirteen automated operators plus Manual; empty initial selector remains
+  deferred to P6.5.
+
+### Additional candidate research (not enabled)
+
+- **Energie Mittelsachsen (EMS):** the public calculator downloads per-month
+  CSV files in the browser; its published file catalogue ends in September
+  2025, confirmed by opening that CSV. No current source was established.
+  The CSV has district-level records, including feed-in volumes and billing
+  calorific values. A future adapter must verify current publication and
+  district mapping before activation.
+- **Netze BW:** the public web app calls a JSON service supporting address
+  and MaLo lookups for requested periods. A single November 2026 probe
+  using the operator's own public office address returned HTTP 400
+  INSTALLATION_NOT_FOUND. Successful monthly response, interval semantics,
+  responsibility validation and a legitimate test location are still
+  required. No keys, address, MaLo, raw response or provider code committed.
+  Do not list as supported before a successful authorized live test.

@@ -91,3 +91,14 @@ HTML is fetched via HTTPS; table headers, units and months are validated. Blank 
 - **Stadtwerke Neuss:** the linked rolling PDF supplies the Weckhofen/Hoisten/Hammer Brücke H-gas district and the remaining network. In the remaining network, May–July 2025 are not assigned because individual L/H-gas conversion dates are unknown. Other months use the applicable published column.
 - **SWE Erfurt Netz:** the monthly PDF index supplies nine household billing districts (not the GuD plant). For publications through July 2026, the explicitly shared district 01 is used; only the diagonal of the 12-month billing matrix represents individual months. From August 2026 the individual district billing table is used. Network inlet and balancing values are not substituted.
 - PDF processing uses pinned pypdf with no OCR or external binaries. Official links, file sizes, layouts, months and districts are checked; invalid publications preserve cached values. No customer identifiers are needed.
+
+## P6.4 — Energienetze Mittelrhein
+
+Identify your district number in the operator's public mapping workbook on
+the [publication page](https://www.energienetze-mittelrhein.de/erdgasnetz/brennwertberechnung/).
+Look up the address or MaLo locally; GCV only needs the public district number.
+The workbook has a monthly sheet for each period; its newest sheet can have a
+generic title. The parser verifies month/year cells, the billing value column
+and the exact district, and rejects conflicting/malformed publications.
+Missing historical districts are not filled. If your supply changed district,
+verify the historical assignment before interpreting backfilled values.

@@ -75,3 +75,16 @@ Die Integration lädt HTML per HTTPS, wertet Tabellenköpfe, Einheiten und Monat
 - **Stadtwerke Neuss:** fortgeschriebenes PDF für den H-Gas-Bezirk Weckhofen/Hoisten/Hammer Brücke und das übrige Netz. Mai bis Juli 2025 bleiben für das übrige Netz wegen unbekannter individueller L-/H-Gas-Umstellungsdaten offen. Für die anderen Monate wird die jeweils gültige veröffentlichte Spalte verwendet.
 - **SWE Erfurt Netz:** monatlich verlinkte PDFs für neun Haushaltsbezirke (ohne GuD-Kraftwerk). Bis Juli 2026 gilt der ausdrücklich gemeinsame Bezirk 01; nur die Diagonale der zwölfmonatigen Abrechnungsmatrix enthält einzelne Monatswerte. Ab August 2026 wird die individuelle Bezirkstabelle verwendet. Einspeise- und Bilanzierungsbrennwerte werden nicht ersatzweise verwendet.
 - PDF-Verarbeitung mit fest versioniertem pypdf, ohne OCR oder externe Programme. Offizielle Links, Dateigrößen, Layouts, Monate und Bezirke werden geprüft; fehlerhafte Veröffentlichungen überschreiben keine vorhandenen Cachewerte. Keine Kundenkennungen nötig.
+
+## P6.4 – Energienetze Mittelrhein
+
+Die Brennwertbezirksnummer in der öffentlichen Zuordnungstabelle auf der
+[Veröffentlichungsseite](https://www.energienetze-mittelrhein.de/erdgasnetz/brennwertberechnung/)
+ermitteln. Adresse oder MaLo nur lokal nachschlagen; GCV benötigt lediglich
+die öffentliche Bezirksnummer. Die Arbeitsmappe enthält Monatsblätter; das
+neueste Blatt kann einen generischen Namen haben. Der Parser prüft die
+Datumszellen, die Brennwertspalte und die exakte Bezirksnummer; widersprüchliche
+oder fehlerhafte Veröffentlichungen werden verworfen. Fehlende historische
+Bezirke werden nicht ergänzt. Bei einem Wechsel des Brennwertbezirks muss
+die historische Zuordnung vor der Interpretation nachimportierter Werte
+geprüft werden.

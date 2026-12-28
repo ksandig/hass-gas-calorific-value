@@ -43,6 +43,7 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 | [Bonn-Netz](https://www.bonn-netz.de/unser-netz/netzengelte-gas) | Brennwertbezirk |
 | [Stadtwerke Neuss](https://www.stadtwerke-neuss.de/netz/gas) | Brennwertbezirk |
 | [SWE Erfurt Netz](https://www.swe-netz.de/pb/netz/startseite/netzzugang/gasbeschaffenheit) | Brennwertbezirk |
+| [Energienetze Mittelrhein](https://www.energienetze-mittelrhein.de/erdgasnetz/brennwertberechnung/) | Brennwertbezirksnummer (siehe Zuordnungstabelle des Betreibers) |
 | Manuell | Eigener Brennwert |
 
 [Weiteren Netzbetreiber vorschlagen](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe.

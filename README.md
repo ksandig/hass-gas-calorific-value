@@ -43,6 +43,7 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 | [Bonn-Netz](https://www.bonn-netz.de/unser-netz/netzengelte-gas) | Calorific value district |
 | [Stadtwerke Neuss](https://www.stadtwerke-neuss.de/netz/gas) | Calorific value district |
 | [SWE Erfurt Netz](https://www.swe-netz.de/pb/netz/startseite/netzzugang/gasbeschaffenheit) | Calorific value district |
+| [Energienetze Mittelrhein](https://www.energienetze-mittelrhein.de/erdgasnetz/brennwertberechnung/) | Calorific value district number (see operator mapping table) |
 | Manual | User-entered calorific value |
 
 [Request another network operator](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Network operators are not the same as gas suppliers.

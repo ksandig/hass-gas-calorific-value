@@ -48,7 +48,7 @@
       },
       "public": {
         "title": "Netzbetreiber konfigurieren",
-        "description": "Die Monatsbrennwerte werden öffentlich bereitgestellt. Falls erforderlich, wählen Sie Ihren Brennwertbezirk. Die Zustandszahl steht auf Ihrer Gasabrechnung. Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
+        "description": "Die Monatsbrennwerte werden öffentlich bereitgestellt. Falls erforderlich, wählen Sie Ihren Brennwertbezirk oder geben Sie dessen Nummer aus der veröffentlichten Zuordnungstabelle ein. Die Zustandszahl steht auf Ihrer Gasabrechnung. Bei aktivierter Umrechnung ist ein Gaszähler mit Summenstatistik erforderlich. Ohne Umrechnung werden nur Brennwerte und Faktoren bereitgestellt. Die Zustandszahl gilt beim ersten Import für die Historie; spätere Änderungen gelten ab der nächsten vollen Stunde.",
         "data": {
           "volume_correction_factor": "Zustandszahl",
           "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
@@ -67,7 +67,7 @@
       "invalid_malo": "11 Ziffern erforderlich.",
       "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden.",
       "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen.",
-      "invalid_district": "Bitte einen gültigen Brennwertbezirk auswählen."
+      "invalid_district": "Bitte einen gültigen Brennwertbezirk angeben."
     },
     "abort": {
       "already_configured": "Lokation bereits konfiguriert."

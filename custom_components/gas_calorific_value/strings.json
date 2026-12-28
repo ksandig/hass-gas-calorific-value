@@ -48,7 +48,7 @@
       },
       "public": {
         "title": "Configure network operator",
-        "description": "Monthly calorific values are published publicly. Select your calorific value district if required. Find the correction factor on your gas bill. When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
+        "description": "Monthly calorific values are published publicly. Select your calorific value district or enter its number from the published mapping table if required. Find the correction factor on your gas bill. When conversion is enabled, a gas meter with sum statistics is required. Disable conversion to retrieve calorific values and factors only. The initial correction factor applies to history; subsequent changes apply from the next full hour.",
         "data": {
           "volume_correction_factor": "Volume correction factor",
           "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
@@ -67,7 +67,7 @@
       "invalid_malo": "11 digits required.",
       "unknown_identifier": "Identifier not found in the published mapping.",
       "invalid_provider": "Select a network operator from the list.",
-      "invalid_district": "Select a valid calorific value district."
+      "invalid_district": "Specify a valid calorific value district."
     },
     "abort": {
       "already_configured": "Location already configured."
