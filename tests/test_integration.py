@@ -614,6 +614,7 @@ async def test_provider_selector_dropdown(hass):
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
+        "",
         "Bonn-Netz",
         "Energienetze Mittelrhein",
         "inetz GmbH",
@@ -633,11 +634,17 @@ async def test_provider_selector_dropdown(hass):
     field = next(k for k in result["data_schema"].schema if str(k) == "provider")
     import voluptuous as vol
 
-    assert field.default is vol.UNDEFINED
+    assert field.default() == ""
     with pytest.raises(vol.Invalid):
         await hass.config_entries.flow.async_configure(
             result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
         )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Search", "provider": ""}
+    )
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"provider": "invalid_provider"}
+    assert result["data_schema"]({"name": "Search"})["provider"] == ""
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Search", "provider": "Manual"}
     )
@@ -768,6 +775,7 @@ async def test_provider_selector_german(hass):
         option["value"] if isinstance(option, dict) else option
         for option in fields["provider"].config["options"]
     ] == [
+        "",
         "Bonn-Netz",
         "Energienetze Mittelrhein",
         "inetz GmbH",
@@ -784,6 +792,11 @@ async def test_provider_selector_german(hass):
         "wesernetz",
         "Manuell",
     ]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Test"}
+    )
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"provider": "invalid_provider"}
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Test", "provider": "Manuell"}
     )

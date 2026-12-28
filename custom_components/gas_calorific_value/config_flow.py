@@ -136,15 +136,18 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(NAME, default=name): str,
-                    vol.Required(CONF_PROVIDER): SelectSelector(
+                    vol.Required(CONF_PROVIDER, default=""): SelectSelector(
                         SelectSelectorConfig(
-                            options=list(choices),
+                            # Empty first option prevents the native frontend
+                            # from preselecting a real operator on initial load.
+                            # It is deliberately absent from the valid mapping.
+                            options=["", *choices],
                             mode=SelectSelectorMode.DROPDOWN,
                             sort=False,
                             # Current HA frontend only forces native search for
                             # >12 options; for short lists keep search with
                             # explicit backend validation of free text.
-                            custom_value=len(choices) <= 12,
+                            custom_value=len(choices) + 1 <= 12,
                         )
                     ),
                 }

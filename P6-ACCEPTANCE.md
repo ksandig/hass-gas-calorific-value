@@ -3,8 +3,7 @@
 Target: 13 automatic operators plus Manual. P6.4b provides fourteen automatic
 operators in total; version 0.5.0 is a development build, not a release.
 No changes to existing entry IDs, entity/statistic IDs, gas meter statistics,
-energy/tariff calculations, or manual mode. Selector placeholder work is
-deferred to P6.5 as agreed.
+energy/tariff calculations, or manual mode. Selector placeholder implemented in P6.5; practical HA visual verification is pending.
 
 ## P6.1 — Public HTML sources
 
@@ -176,3 +175,62 @@ completed months through the coordinator.
   fourteen automatic operators plus Manual.
 
 CI fixtures use synthetic addresses and a synthetic browser key.
+
+## P6.4c — Netze BW MaLo frontend research (deferred activation)
+
+The official public BVOE frontend inspected on 28 December 2026 confirms:
+
+- Read-only POST to `https://api.netze-bw.de/bvoeservice/v1/calorificvalues/by/malo`
+  with JSON fields `malo`, `startDate`, `endDate`. Not the guessed
+  `maloId` / `dateFrom` / `dateTo`.
+- Client-side validation requires 11 digits. The check digit is derived
+  from the first ten digits using alternating weights 1 and 2, modulo 10,
+  without Luhn digit folding.
+- The same result component consumes `address`, `calorificValue` and
+  optional `correctionFactor`; the product availability check is shared.
+  Frontend handling recognizes error code INSTALLATION_NOT_FOUND.
+- The frontend does not establish whether the correction factor is
+  historical or current, whether identity is echoed, how partial publication
+  is handled, or which HTTP status accompanies a real MaLo failure.
+- No live MaLo request was sent. No arbitrary, generated or third-party
+  identifiers were tried. A voluntary authorized test fixture or sanitized
+  response for two different completed months is still needed before the
+  MaLo branch is implemented/enabled.
+- Any future generic automatic correction-factor feature must preserve
+  dated factor history, manual overrides and previously calculated energy,
+  never retroactively applying a current factor to unrelated months.
+  Address-based Netze BW remains the supported mode.
+
+## P6.5 — Provider selector and combined HA-Test acceptance
+
+Implementation: explicit empty string first, default empty string; only
+registered provider names map to IDs. Blank submit (including omitted field)
+must return the existing localized provider-selection error and must not
+create a service. Fifteen real choices (14 operators and Manual), plus
+the empty sentinel; alphabetical operators, Manual last, native search
+without arbitrary custom values. Existing config entries and IDs unchanged.
+The empty value is not a provider, is never saved, and is not counted as one.
+CI covers German and English option order, blank default, omitted/blank
+submission rejection, arbitrary text rejection, and successful Manual
+routing after correcting a blank submission. Actual HA frontend behavior
+is subject to visual acceptance.
+
+### Combined acceptance on HA-Test (after CI and approved merge)
+
+| ID | Test | Expected |
+| --- | --- | --- |
+| P6.5a | Add integration, before interacting | Name set; provider visible field blank; 14 operators + Manual |
+| P6.5b | Open, search middle of operator name, choose a result | Native search filters; friendly name shown; no custom-item action |
+| P6.5c | Submit without selection | Localized invalid-provider error; no service created |
+| P6.5d | Inspect German and English lists | Operators sorted; Manual last; changing selection works |
+| P6.5e | Existing inetz, MITNETZ GAS and manual entries | Reload/restart; same entity/statistic IDs, settings, histories and costs |
+| P6.5f | Public HTML: wesernetz, SWM Magdeburg, Stade, Eichstätt, Bad Salzuflen | Appropriate district or no identifier, values agree with official source |
+| P6.5g | Workbook/hybrid: Mainzer Netze, Netz Leipzig, enm | Correct district choices/number; historical coverage and missing months as documented |
+| P6.5h | PDF/hybrid: Bonn-Netz, Neuss, SWE Erfurt Netz | Correct district; documented transition gaps and monthly billing values |
+| P6.5i | Netze BW address, authorized public municipal example | Four fields, manual correction factor, no MaLo field; November 2026 = 11.520 if still reference month |
+| P6.5j | Conversion with designated test meter | 24-month backfill (when published); correct energy/factor/cost; source meter statistics remain unchanged |
+| P6.5k | Offline/invalid source, fallback and restart | Cache survives, no invented values, diagnostic sections stay sanitized |
+| P6.5l | Dashboard/release readiness review | Existing cards and nostalgic meter remain intact; documentation matches supported modes |
+
+No P7 release tag, catalogue submission or production installation before
+project-lead approval. MaLo mode is not a P6.5 acceptance requirement.
