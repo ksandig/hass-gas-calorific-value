@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
-from typing import Mapping
+from typing import AbstractSet, Mapping
 
 from .energy import HOUR
 from .tariffs import TariffBook
@@ -16,7 +16,7 @@ MAX_PERIOD_DAYS = 366 * 5
 def analyze_period(
     samples: Mapping[int, float],
     totals: Mapping[int, float],
-    quality: Mapping[int, set[str]],
+    quality: Mapping[int, AbstractSet[str]],
     first: date,
     last: date,
     now: datetime,

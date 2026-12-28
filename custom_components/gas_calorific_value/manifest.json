@@ -12,6 +12,9 @@
     "@ksandig"
   ],
   "config_flow": true,
+  "dependencies": [
+    "websocket_api"
+  ],
   "documentation": "https://github.com/ksandig/hass-gas-calorific-value",
   "integration_type": "service",
   "iot_class": "cloud_polling",

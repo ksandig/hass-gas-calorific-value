@@ -6,8 +6,10 @@ import hashlib
 import logging
 import math
 from bisect import bisect_left
-from datetime import UTC, date, datetime, time, timedelta
-from typing import Mapping
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from types import MappingProxyType
+from typing import AbstractSet, Mapping
 
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import (
@@ -25,7 +27,14 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter
 
-from .const import BACKFILL_MONTHS, CONF_METER, CONF_TARIFFS, CONF_Z, DOMAIN
+from .const import (
+    BACKFILL_MONTHS,
+    CONF_METER,
+    CONF_TARIFF_CURRENCY,
+    CONF_TARIFFS,
+    CONF_Z,
+    DOMAIN,
+)
 from .models import Snapshot, month_key
 from .tariffs import TariffBook, TariffError, cost_summary, hourly_costs
 
@@ -212,6 +221,23 @@ def _read(hass, meter, target, start, end):
     return clean(rows), clean(existing)
 
 
+@dataclass(frozen=True)
+class AnalysisLedger:
+    """One successful conversion generation, never modified by a later refresh."""
+
+    samples: Mapping[int, float]
+    totals: Mapping[int, float]
+    quality: Mapping[int, AbstractSet[str]]
+    timezone: tzinfo
+    tariffs: TariffBook | None
+    currency: str | None
+    cutoff: datetime
+    calculated_at: datetime
+    status: str
+    start_ts: int | None
+    end_ts: int | None
+
+
 class EnergyHistory:
     """One external statistic per entry and selected meter; never write source."""
 
@@ -227,6 +253,7 @@ class EnergyHistory:
         self.total: float | None = None
         self.counts: dict[str, int] = {}
         self.periods = {}
+        self.analysis_ledger: AnalysisLedger | None = None
         self.costs = cost_summary([], {}, set())
         self.tariffs = None
         if CONF_TARIFFS in entry.options:
@@ -265,6 +292,7 @@ class EnergyHistory:
     @callback
     def async_stop(self):
         self._stopped = True
+        self.analysis_ledger = None
         for unsubscribe in self._unsub:
             unsubscribe()
         self._unsub.clear()
@@ -344,12 +372,14 @@ class EnergyHistory:
                 self.factors.append((effective, z, manual))
         self._stage = "convert"
         quality = {}
+        generation_samples = dict(self.samples)
+        timezone = dt_util.get_default_time_zone()
         totals, counts = await self.hass.async_add_executor_job(
             convert,
-            dict(self.samples),
+            generation_samples,
             list(self.factors),
             snapshot,
-            dt_util.get_default_time_zone(),
+            timezone,
             quality,
         )
         if self._stopped:
@@ -389,7 +419,7 @@ class EnergyHistory:
                 totals,
                 quality,
                 self.tariffs,
-                dt_util.get_default_time_zone(),
+                timezone,
             )
             if self._stopped:
                 return
@@ -398,16 +428,20 @@ class EnergyHistory:
             )
             periods = await self.hass.async_add_executor_job(
                 period_values,
-                self.samples,
+                generation_samples,
                 totals,
-                dt_util.now(),
+                dt_util.now(timezone),
                 quality,
                 costs,
                 estimated,
             )
         else:
             periods = await self.hass.async_add_executor_job(
-                period_values, self.samples, totals, dt_util.now(), quality
+                period_values,
+                generation_samples,
+                totals,
+                dt_util.now(timezone),
+                quality,
             )
         if self._stopped:
             return
@@ -424,4 +458,26 @@ class EnergyHistory:
                 if counts["estimated_hours"] or counts["gap_hours"]
                 else "ready"
             )
+        )
+
+        # Publish only after all steps succeeded. The query API never reads
+        # self.samples, which may be updated before a later conversion fails.
+        self.analysis_ledger = AnalysisLedger(
+            samples=MappingProxyType(generation_samples),
+            totals=MappingProxyType(totals),
+            quality=MappingProxyType(
+                {stamp: frozenset(flags) for stamp, flags in quality.items()}
+            ),
+            timezone=timezone,
+            tariffs=self.tariffs,
+            currency=(
+                self.entry.options.get(CONF_TARIFF_CURRENCY, self.hass.config.currency)
+                if self.tariffs is not None
+                else None
+            ),
+            cutoff=end,
+            calculated_at=dt_util.utcnow(),
+            status=self.status,
+            start_ts=min(totals) + HOUR if len(totals) > 1 else None,
+            end_ts=max(totals) + HOUR if len(totals) > 1 else None,
         )

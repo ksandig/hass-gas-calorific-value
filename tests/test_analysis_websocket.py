@@ -1,0 +1,442 @@
+"""Real HA websocket/recorder tests for the analysis API and HA read permissions."""
+
+import asyncio
+from datetime import UTC, datetime, time, timedelta
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.components.recorder.models import (
+    StatisticMeanType,
+    StatisticMetaData,
+)
+from homeassistant.components.recorder.statistics import (
+    async_import_statistics,
+    statistics_during_period,
+)
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import VolumeConverter
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done,
+)
+
+from custom_components.gas_calorific_value.analysis import analyze_period
+from custom_components.gas_calorific_value.const import DOMAIN
+from custom_components.gas_calorific_value.energy import HOUR
+from custom_components.gas_calorific_value.websocket import LIST_COMMAND, QUERY_COMMAND
+
+METER = "sensor.analysis_test_meter"
+
+
+@pytest.fixture
+async def meter_entry(hass, recorder_mock):
+    """Import one complete synthetic local calendar day plus its baseline."""
+    day = dt_util.now().date() - timedelta(days=2)
+    timezone = dt_util.get_default_time_zone()
+    start = datetime.combine(day, time.min, timezone).astimezone(UTC)
+    finish = datetime.combine(day + timedelta(days=1), time.min, timezone).astimezone(
+        UTC
+    )
+    hours = int((finish - start).total_seconds() // HOUR)
+    unit = (
+        {"unit_class": VolumeConverter.UNIT_CLASS}
+        if "unit_class" in StatisticMetaData.__annotations__
+        else {}
+    )
+    async_import_statistics(
+        hass,
+        {
+            "statistic_id": METER,
+            "source": "recorder",
+            "name": None,
+            "unit_of_measurement": "m³",
+            **unit,
+            "has_sum": True,
+            "mean_type": StatisticMeanType.NONE,
+        },
+        [
+            {"start": start + timedelta(hours=i), "state": 100 + i, "sum": 50 + i}
+            for i in range(-1, hours)
+        ],
+    )
+    await async_wait_recording_done(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Synthetic service",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 0.9,
+            "manual_calorific_value": 10,
+            "gas_meter": METER,
+            "tariff_currency": "EUR",
+            "tariffs": [{"valid_from": "2020-01-01", "price_per_kwh": "0.1"}],
+        },
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    yield entry, day, hours, start, finish
+    if entry.state is ConfigEntryState.LOADED:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def _send(client, msg):
+    await client.send_json_auto_id(dict(msg))
+    return await client.receive_json()
+
+
+def _query(entry, day):
+    return {
+        "type": QUERY_COMMAND,
+        "entry_id": entry.entry_id,
+        "from": day.isoformat(),
+        "to": day.isoformat(),
+    }
+
+
+async def test_admin_analysis_read_only(
+    hass, hass_ws_client, recorder_mock, meter_entry
+):
+    entry, day, hours, start, finish = meter_entry
+    energy = entry.runtime_data.energy
+    ledger = energy.analysis_ledger
+    assert ledger is not None
+    with pytest.raises(TypeError):
+        ledger.samples[0] = 100
+    with pytest.raises(TypeError):
+        ledger.totals[0] = 100
+    with pytest.raises(TypeError):
+        ledger.quality[0] = frozenset()
+
+    async def read():
+        return await recorder_mock.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start - timedelta(hours=1),
+            finish,
+            {METER, energy.target},
+            "hour",
+            None,
+            {"sum"},
+        )
+
+    original = await read()
+    options = dict(entry.options)
+    client = await hass_ws_client()
+    entries = await _send(client, {"type": LIST_COMMAND})
+    assert entries["success"]
+    listed = entries["result"]["entries"]
+    assert len(listed) == 1
+    assert listed[0]["entry_id"] == entry.entry_id
+    assert listed[0]["title"] == "Synthetic service"
+    assert listed[0]["available"] and not listed[0]["stale"]
+    assert METER not in str(listed)
+    with (
+        patch.object(energy, "async_refresh", new=AsyncMock()) as refresh,
+        patch.object(energy.store, "async_save", new=AsyncMock()) as save,
+        patch(
+            "custom_components.gas_calorific_value.energy.async_add_external_statistics"
+        ) as write,
+    ):
+        response = await _send(client, _query(entry, day))
+        refresh.assert_not_called()
+        save.assert_not_called()
+        write.assert_not_called()
+    assert response["success"]
+    result = response["result"]
+    assert result["status"] == result["current_status"] == "ready"
+    assert result["cost_currency"] == "EUR"
+    assert result["available_from_ts"] == int(start.timestamp())
+    assert result["available_until_ts"] == int(finish.timestamp())
+    assert result["period"]["m3"] == hours
+    assert result["period"]["kwh"] == hours * 9
+    assert result["period"]["cost"] == hours * 0.9
+    assert not result["period"]["partial"]
+    assert not result["stale"]
+    assert METER not in str(result)
+    assert await read() == original
+    assert entry.options == options
+    assert energy.analysis_ledger is ledger
+    await client.close()
+
+
+async def test_read_only_user_allowed(
+    hass_ws_client, hass_read_only_access_token, meter_entry
+):
+    entry, day, *_ = meter_entry
+    client = await hass_ws_client(access_token=hass_read_only_access_token)
+    for msg in ({"type": LIST_COMMAND}, _query(entry, day)):
+        response = await _send(client, msg)
+        assert response["success"]
+    await client.close()
+
+
+async def test_invalid_queries_and_missing_entries(hass, hass_ws_client, meter_entry):
+    entry, day, *_ = meter_entry
+    client = await hass_ws_client()
+    query = _query(entry, day)
+    for overrides, code in (
+        ({"from": "2026-02-30"}, "invalid_date_range"),
+        ({"from": "20260101"}, "invalid_format"),
+        ({"from": "0001-01-01"}, "invalid_date_range"),
+        ({"from": (day + timedelta(days=1)).isoformat()}, "invalid_date_range"),
+        (
+            {"to": (dt_util.now().date() + timedelta(days=1)).isoformat()},
+            "invalid_date_range",
+        ),
+        ({"entry_id": "no-such-entry"}, "not_found"),
+        ({"entry_id": "x" * 65}, "invalid_format"),
+        ({"meter": METER}, "invalid_format"),
+    ):
+        response = await _send(client, {**query, **overrides})
+        assert not response["success"], response
+        assert response["error"]["code"] == code
+    other = MockConfigEntry(domain="another_domain")
+    other.add_to_hass(hass)
+    response = await _send(client, {**query, "entry_id": other.entry_id})
+    assert response["error"]["code"] == "not_found"
+    factor_only = MockConfigEntry(
+        domain=DOMAIN,
+        title="Factor only",
+        data={"provider": "manual"},
+        options={"manual_calorific_value": 10, "volume_correction_factor": 1},
+    )
+    factor_only.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(factor_only.entry_id)
+    assert (await _send(client, _query(factor_only, day)))["error"][
+        "code"
+    ] == "not_found"
+    assert len((await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]) == 1
+    assert await hass.config_entries.async_unload(factor_only.entry_id)
+    await client.close()
+
+
+async def test_unavailable_conversion(hass, hass_ws_client, meter_entry):
+    entry, day, *_ = meter_entry
+    client = await hass_ws_client()
+    energy = entry.runtime_data.energy
+    energy.analysis_ledger = None
+    energy.status = "no_volume_statistics"
+    listed = (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]
+    assert not listed[0]["available"]
+    assert listed[0]["current_status"] == "no_volume_statistics"
+    assert (await _send(client, _query(entry, day)))["error"][
+        "code"
+    ] == "analysis_unavailable"
+    await client.close()
+
+
+async def test_failed_refresh_keeps_coherent_snapshot(hass_ws_client, meter_entry):
+    entry, day, hours, *_ = meter_entry
+    energy = entry.runtime_data.energy
+    old = energy.analysis_ledger
+    changed = dict(old.samples)
+    changed[max(changed)] += 5
+    with (
+        patch(
+            "custom_components.gas_calorific_value.energy._read",
+            return_value=(changed, {}),
+        ),
+        patch.object(
+            energy.store, "async_save", side_effect=RuntimeError("test failure")
+        ),
+    ):
+        await energy.async_refresh()
+    assert energy.samples == changed
+    assert energy.analysis_ledger is old
+    assert dict(old.samples) != changed
+    assert energy.status == "error"
+    client = await hass_ws_client()
+    response = await _send(client, _query(entry, day))
+    assert response["success"]
+    result = response["result"]
+    assert result["status"] == "ready" and result["current_status"] == "error"
+    assert result["stale"]
+    assert result["period"]["m3"] == hours
+    assert result["period"]["kwh"] == hours * 9
+    await energy.async_refresh()
+    assert energy.analysis_ledger is not old
+    recovered = (await _send(client, _query(entry, day)))["result"]
+    assert not recovered["stale"]
+    assert recovered["period"]["m3"] == hours
+    assert recovered["period"]["kwh"] == hours * 9
+    await client.close()
+
+
+async def test_reload_and_remove(hass, hass_ws_client, meter_entry):
+    entry, day, *_ = meter_entry
+    client = await hass_ws_client()
+    old = entry.runtime_data.energy
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert old.analysis_ledger is None
+    assert (await _send(client, _query(entry, day)))["error"]["code"] == "not_found"
+    assert (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"] == []
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.energy is not old
+    assert (await _send(client, _query(entry, day)))["success"]
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert (await _send(client, _query(entry, day)))["error"]["code"] == "not_found"
+    await client.close()
+
+
+async def test_parallel_queries_refresh_and_busy(
+    hass, hass_ws_client, meter_entry, monkeypatch
+):
+    entry, day, hours, *_ = meter_entry
+    energy = entry.runtime_data.energy
+    original = energy.analysis_ledger
+    executor = hass.async_add_executor_job
+    started, release = asyncio.Event(), asyncio.Event()
+    calls = []
+
+    async def delayed(function, *args):
+        if function is analyze_period:
+            calls.append(args[0])
+            if len(calls) == 2:
+                started.set()
+            await release.wait()
+        return await executor(function, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", delayed)
+    clients = [await hass_ws_client() for _ in range(3)]
+    try:
+        for client in clients[:2]:
+            await client.send_json_auto_id(_query(entry, day))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        busy = await _send(clients[2], _query(entry, day))
+        assert busy["error"]["code"] == "analysis_busy"
+        await energy.async_refresh()
+        assert energy.analysis_ledger is not original
+        release.set()
+        for client in clients[:2]:
+            response = await client.receive_json()
+            assert response["success"]
+            assert response["result"]["stale"]
+            assert response["result"]["period"]["m3"] == hours
+        assert all(samples is original.samples for samples in calls)
+    finally:
+        release.set()
+        for client in clients:
+            await client.close()
+
+
+async def test_inflight_query_rejected_after_reload(
+    hass, hass_ws_client, meter_entry, monkeypatch
+):
+    entry, day, *_ = meter_entry
+    executor = hass.async_add_executor_job
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(function, *args):
+        if function is analyze_period:
+            started.set()
+            await release.wait()
+        return await executor(function, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", delayed)
+    client = await hass_ws_client()
+    try:
+        await client.send_json_auto_id(_query(entry, day))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        release.set()
+        response = await client.receive_json()
+        assert response["error"]["code"] == "analysis_unavailable"
+    finally:
+        release.set()
+        await client.close()
+
+
+async def test_regular_user_allowed_and_entity_permissions(
+    hass, hass_ws_client, local_auth, meter_entry
+):
+    from homeassistant.auth.const import GROUP_ID_USER
+    from homeassistant.auth.models import Credentials
+    from pytest_homeassistant_custom_component.common import CLIENT_ID, MockUser
+
+    entry, day, *_ = meter_entry
+    group = await hass.auth.async_get_group(GROUP_ID_USER)
+    user = MockUser(groups=[group]).add_to_hass(hass)
+    credential = Credentials(
+        id="analysis-regular-user",
+        auth_provider_type="homeassistant",
+        auth_provider_id=None,
+        data={"username": "regular"},
+        is_new=False,
+    )
+    user.credentials.append(credential)
+    token = await hass.auth.async_create_refresh_token(
+        user, CLIENT_ID, credential=credential
+    )
+    client = await hass_ws_client(
+        access_token=hass.auth.async_create_access_token(token)
+    )
+    for msg in ({"type": LIST_COMMAND}, _query(entry, day)):
+        assert (await _send(client, msg))["success"]
+    # Existing HA entity permissions, not a GCV-specific role.
+    user.mock_policy({"entities": {"entity_ids": {"sensor.unrelated": {"read": True}}}})
+    assert (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"] == []
+    denied = await _send(client, _query(entry, day))
+    assert denied["error"]["code"] == "not_found"
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_energy_total"
+    )
+    assert entity_id
+    user.mock_policy({"entities": {"entity_ids": {entity_id: {"read": True}}}})
+    assert (await _send(client, _query(entry, day)))["success"]
+    assert len((await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]) == 1
+    await client.close()
+
+
+async def test_multiple_entries_have_independent_results(
+    hass, hass_ws_client, meter_entry
+):
+    entry, day, hours, *_ = meter_entry
+    # The same synthetic source, separate correction factors and tariff books.
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        title="Second synthetic service",
+        data={"provider": "manual"},
+        options={
+            "volume_correction_factor": 1,
+            "manual_calorific_value": 11,
+            "gas_meter": METER,
+        },
+    )
+    other.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(other.entry_id)
+    client = await hass_ws_client()
+    try:
+        listed = (await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]
+        assert {item["entry_id"] for item in listed} == {entry.entry_id, other.entry_id}
+        a = (await _send(client, _query(entry, day)))["result"]
+        b = (await _send(client, _query(other, day)))["result"]
+        assert a["period"]["kwh"] == hours * 9
+        assert b["period"]["kwh"] == hours * 11
+        assert a["cost_currency"] == "EUR" and b["cost_currency"] is None
+        assert b["period"]["cost"] is None and not b["period"]["tariffs_configured"]
+    finally:
+        await client.close()
+        assert await hass.config_entries.async_unload(other.entry_id)
+
+
+async def test_unexpected_error_is_sanitized(hass_ws_client, meter_entry, caplog):
+    entry, day, *_ = meter_entry
+    client = await hass_ws_client()
+    try:
+        with patch(
+            "custom_components.gas_calorific_value.websocket.analyze_period",
+            side_effect=RuntimeError("private customer identifier"),
+        ):
+            response = await _send(client, _query(entry, day))
+        assert not response["success"]
+        assert response["error"]["code"] == "analysis_failed"
+        assert "private customer identifier" not in str(response)
+        assert "private customer identifier" not in caplog.text
+        assert "Gas analysis query failed (RuntimeError)" in caplog.text
+        assert (await _send(client, _query(entry, day)))["success"]
+    finally:
+        await client.close()
