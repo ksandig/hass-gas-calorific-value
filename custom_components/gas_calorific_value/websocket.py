@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .analysis import analyze_period
 from .billing import analyze_billing
 from .const import DOMAIN
+from .data_quality import analyze_quality
 from .energy import HOUR, AnalysisLedger, EnergyHistory
 from .invoice import Invoice, InvoiceError, compare_invoice
 from .series import INTERVALS, analyze_series
@@ -28,6 +29,7 @@ QUERY_COMMAND = f"{DOMAIN}/analysis/period"
 INVOICE_COMMAND = f"{DOMAIN}/analysis/invoice"
 BILLING_COMMAND = f"{DOMAIN}/analysis/billing"
 SERIES_COMMAND = f"{DOMAIN}/analysis/series"
+QUALITY_COMMAND = f"{DOMAIN}/analysis/quality"
 LIMIT_KEY = f"{DOMAIN}.analysis_limit"
 READY_STATES = frozenset({"ready", "estimated", "partial"})
 _DATE = vol.All(
@@ -44,6 +46,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_invoice)
     websocket_api.async_register_command(hass, websocket_billing)
     websocket_api.async_register_command(hass, websocket_series)
+    websocket_api.async_register_command(hass, websocket_quality)
 
 
 def _energy(entry: ConfigEntry | None) -> EnergyHistory | None:
@@ -176,6 +179,20 @@ async def websocket_series(hass, connection, msg):
     await _async_analysis(hass, connection, msg, kind="series")
 
 
+@websocket_api.websocket_command(
+    {
+        "type": QUALITY_COMMAND,
+        vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("from"): _DATE,
+        vol.Required("to"): _DATE,
+    }
+)
+@websocket_api.async_response
+async def websocket_quality(hass, connection, msg):
+    """Investigate quality and coverage in a selected date range."""
+    await _async_analysis(hass, connection, msg, kind="quality")
+
+
 async def _async_analysis(hass, connection, msg, *, kind: str):
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     energy = _energy(entry)
@@ -193,6 +210,8 @@ async def _async_analysis(hass, connection, msg, *, kind: str):
         else:
             function = analyze_billing if kind == "billing" else analyze_period
             args = (date.fromisoformat(msg["from"]), date.fromisoformat(msg["to"]))
+            if kind == "quality":
+                function = analyze_quality
             if kind == "series":
                 function = analyze_series
                 reference = msg.get("comparison")

@@ -6,7 +6,7 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
-from typing import AbstractSet, Mapping
+from typing import AbstractSet, Callable, Mapping
 
 from .energy import HOUR
 from .tariffs import TariffBook
@@ -37,6 +37,7 @@ def analyze_period(
     tariffs: TariffBook | None = None,
     *,
     index: AnalysisIndex | None = None,
+    report: Callable[[str, int, int], None] | None = None,
 ) -> dict:
     """Summarize inclusive local dates using completed UTC recorder hours.
 
@@ -84,6 +85,7 @@ def analyze_period(
     # Include an hour overlapping a non-hour-aligned local midnight.
     lo = max(1, bisect_left(stamps, begin - HOUR + 1))
     hi = bisect_left(stamps, end)
+    observed_until = begin
     for index in range(lo, hi):
         stamp = stamps[index]
         if stamps[index - 1] != stamp - HOUR:
@@ -93,14 +95,25 @@ def analyze_period(
         if seconds <= 0:
             continue
         covered += seconds
+        if report is not None:
+            if start > observed_until:
+                report("uncovered", observed_until, start)
+            observed_until = stop
         hour_flags = quality.get(stamp, set())
         flags.update(hour_flags)
         split = seconds != HOUR
+        if report is not None:
+            for flag in sorted(hour_flags):
+                report(flag, start, stop)
         if split:
             flags.add("boundary_interpolation")
+            if report is not None:
+                report("boundary_interpolation", start, stop)
         a, b = volume(stamp - HOUR), volume(stamp)
         if "negative" in hour_flags or a is None or b is None or b < a - 1e-8:
             flags.add("invalid_volume")
+            if report is not None:
+                report("invalid_volume", start, stop)
             continue
         volume_seconds += seconds
         known_volume += max(0.0, b - a) * seconds / HOUR
@@ -110,6 +123,8 @@ def analyze_period(
         delta = totals[stamp] - totals[stamp - HOUR]
         if delta < -1e-8:
             flags.add("invalid_energy")
+            if report is not None:
+                report("invalid_energy", start, stop)
             continue
         delta = max(0.0, delta)
         energy_seconds += seconds
@@ -121,6 +136,8 @@ def analyze_period(
         month_boundary = first_day.month != last_day.month
         if month_boundary:
             flags.add("month_boundary_estimate")
+            if report is not None:
+                report("month_boundary_estimate", start, stop)
         hour_estimated = bool(
             split or month_boundary or hour_flags & {"estimated", "gap"}
         )
@@ -147,6 +164,9 @@ def analyze_period(
                 known_cost += Decimal(str(delta)) * duration / HOUR * price
                 cost_estimated |= hour_estimated or duration != HOUR
             cursor = segment_end
+
+    if report is not None and observed_until < end:
+        report("uncovered", observed_until, end)
 
     def result_value(value, seconds, *, strict):
         if not seconds or (strict and seconds != expected):

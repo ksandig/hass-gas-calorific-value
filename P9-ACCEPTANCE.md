@@ -422,3 +422,78 @@ read-only behavior, normal/read-only users, entity permissions, stale data,
 shared concurrency, reload guard and unchanged source/owned statistics.
 The visual charts, diagnostic UX and packaged dashboard are subsequent P9
 work; no beta or change to stable release at this phase.
+
+## P9.6 — Period-specific data quality (implemented backend)
+
+`gas_calorific_value/analysis/quality` takes `entry_id`, `from` and `to`
+(same date validation as P9.2/P9.4). It uses the same coherent ledger,
+local-calendar boundaries, completed-hour cutoff, existing HA entity read
+permissions, executor, concurrency limit, lifecycle guard and staleness
+metadata. It never queries the recorder again, calls a provider, repairs a
+source counter, changes statistics, or writes configuration/storage.
+
+The `quality` result contains the unchanged `period` calculation (P9.1),
+`measurement_status` (`no_elapsed`, `incomplete`, `estimated`, `complete`),
+configuration availability and coverage for the following separately:
+ledger intervals, volume, energy, raw work-price calculation, billing work,
+billing base, configured price schedule and configured terms schedule.
+Every coverage record has `seconds`, `missing_seconds` and `percent` (null
+if no elapsed time; zero means genuinely no coverage). A missing tariff
+need not make a measured volume incomplete; a base charge can be available
+without measurement. Status refers to measurement, not billing completeness
+or legal invoice accuracy. Use the outer stale metadata independently.
+
+The exact same period-analysis loop optionally reports issue intervals
+without changing its arithmetic or existing response. Issue categories:
+
+| Code | Meaning |
+| --- | --- |
+| `uncovered` | No usable pair of consecutive ledger totals (including history before the baseline, internal holes, and missing tail) |
+| `gap` | Recorder gap spread across multiple hours; values estimated if otherwise usable |
+| `negative` | Hours affected by a negative source transition flagged by conversion |
+| `invalid_volume` | Volume cannot be used, including negative transitions |
+| `missing` | Calorific value unavailable in conversion |
+| `invalid_energy` | Invalid converted energy delta |
+| `estimated` | Replacement/previous calorific value flagged by conversion |
+| `boundary_interpolation` | Hour clipped by a non-hour-aligned period boundary |
+| `month_boundary_estimate` | UTC recorder hour crosses a local month boundary |
+| `unpriced` | No usable work price on the local calendar day (zero rate retains legacy unpriced semantics) |
+| `missing_billing_terms` | No explicit net/gross/base/VAT terms on the local calendar day |
+
+Each category returns `seconds`, `interval_count`, `intervals` with inclusive
+`start_ts` and exclusive `end_ts` (UTC Unix seconds), and `truncated`.
+Adjacent intervals of the same category are coalesced. Different categories
+can overlap; do not sum them to obtain total missing time. Schedule gaps
+are evaluated even on days lacking meter data; the quantity coverage fields
+measure usable results. Current unfinished hours are not treated as missing.
+At most the earliest 100 intervals per category are returned; totals remain
+exact for the requested period. Narrow the date range to inspect further.
+No elapsed period has null percentages, not a fictional 100% success.
+
+`negative_transitions` separately counts distinct decreases in adjacent
+source cumulative sample sums. Each of the earliest 100 events gives the
+previous and current sample UTC timestamps, exact source-delta magnitude
+(in m³, rounded to eight decimals matching the conversion tolerance) and
+clipped affected start/end. The delta describes the whole source transition,
+not prorated to the requested overlap, and is not a physical meter reading.
+One negative transition across a recorder gap can affect many hours;
+consecutive negative transitions can have one merged interval but remain
+separate events. Counts refer to transitions overlapping elapsed requested
+time, not just timestamps falling inside the range. No automatic repair,
+assumed cause, reset detection claim or recommendation to edit the HA
+recorder database. Raw sample sums, source entity IDs, MaLo IDs and customer
+identifiers are not returned. Existing HA integration diagnostics download
+remains unchanged and does not include these private consumption events.
+
+### P9.6 acceptance
+
+Automated tests cover multiple distinct negative transitions including a
+negative gap, missing and estimated factors, invalid energy and volume,
+internal holes, missing baseline/tail, true zero, empty and unfinished days,
+independent price and terms coverage, DST and fractional-hour boundaries,
+clipped events, exact counts with truncated detail, and unchanged inputs and
+period calculations. HA WebSocket tests check shape, stale/unavailable data,
+read-only behavior, permission denial, shared concurrency, range validation,
+reload guards and unchanged source/owned statistics. The diagnostic display,
+chart rendering and export still need to be delivered with the optional
+packaged dashboard; no stable release or catalog submission changes.
