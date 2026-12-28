@@ -21,6 +21,12 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 - Eight consumption periods for dashboards; multiple independent installations.
 - German and English configuration. No additional service account.
 
+## Dashboard
+
+<img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
+
+*Example dashboard (montage from production and test systems; optional meter controls are user-specific).*
+
 ## Supported network operators
 
 | Operator | Configuration |

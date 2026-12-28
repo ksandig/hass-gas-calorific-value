@@ -25,6 +25,7 @@ from .const import (
     UNIT_CALORIFIC,
 )
 from .coordinator import GasCoordinator
+from .providers.registry import provider_label
 from .tariffs import TariffBook, TariffError
 
 
@@ -65,7 +66,9 @@ class GasSensor(CoordinatorEntity[GasCoordinator], SensorEntity):
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer="Gas Calorific Value",
-            model=entry.data[CONF_PROVIDER],
+            model=provider_label(
+                entry.data[CONF_PROVIDER], entry.runtime_data.hass.config.language
+            ),
             entry_type=DeviceEntryType.SERVICE,
         )
         if key in ("calorific_value", "conversion_factor"):

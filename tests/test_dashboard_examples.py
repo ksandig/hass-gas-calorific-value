@@ -81,32 +81,47 @@ def test_dashboard_examples(filename, period, currency):
 
 
 @pytest.mark.parametrize(
-    "value,black,red",
+    "value,contact,black,red,unknown",
     [
-        (0, "00000", "00"),
-        (103.1, "00103", "10"),
-        (123456.78, "123456", "78"),
-        ("unavailable", "", ""),
-        ("unknown", "", ""),
-        (-1, "", ""),
+        ("0", None, "00000", "00", False),
+        ("103.1", None, "00103", "10", False),
+        ("123456.78", None, "123456", "78", False),
+        ("3388.515", None, "03388", "515", False),
+        ("3388.51", "on", "03388", "515", False),
+        ("3388.5100", "off", "03388", "510", False),
+        ("3388.51", "unavailable", "03388", "51", True),
+        ("3388.515", "off", "", "", True),
+        ("unavailable", None, "", "", True),
+        ("unknown", None, "", "", True),
+        ("-1", None, "", "", True),
     ],
 )
-def test_nostalgic_meter(value, black, red):
-    card = yaml.safe_load((EXAMPLES / "dashboard-full-de.yaml").read_text())["cards"][0]
-    env = Environment(undefined=StrictUndefined)
-
-    def ha_float(value, default=None):
-        try:
-            return float(value)
-        except (ValueError, TypeError):
-            return default
-
-    env.filters["float"] = ha_float
-    result = env.from_string(card["content"]).render(states=lambda _: value)
+def test_nostalgic_meter(value, contact, black, red, unknown):
     import re
 
-    assert "".join(re.findall(r'class="meter-digit">(\d)', result)) == black
-    assert "".join(re.findall(r'class="meter-digit meter-decimal">(\d)', result)) == red
+    card = yaml.safe_load((EXAMPLES / "dashboard-full-de.yaml").read_text())["cards"][0]
+    env = Environment(undefined=StrictUndefined)
+    env.filters["regex_match"] = lambda value, pattern: bool(re.match(pattern, value))
+
+    def is_number(value):
+        try:
+            float(value)
+            return True
+        except (ValueError, TypeError):
+            return False
+
+    content = card["content"]
+    if contact is not None:
+        content = content.replace(
+            "set contact_entity = ''", "set contact_entity = 'binary_sensor.test'"
+        )
+    result = env.from_string(content).render(
+        states=lambda entity: contact if entity == "binary_sensor.test" else value,
+        is_number=is_number,
+    )
+    digits = "".join(re.findall(r"mdi:numeric-(\d)-box", result))
+    assert digits == black + red
     assert "m³" in result
+    assert ("mdi:help-circle-outline" in result) is unknown
     if not black:
         assert "—" in result

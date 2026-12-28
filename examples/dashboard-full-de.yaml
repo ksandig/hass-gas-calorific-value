@@ -6,58 +6,67 @@ type: grid
 cards:
   - type: markdown
     content: |
-      {% set value = states('sensor.gas_zahlerstand') | float(default=none) %}
-      <div class="meter-title">Gaszähler</div>
+      {%- set raw = states('sensor.gas_zahlerstand') -%}
+      {# Optional: set this to your reed contact entity; empty = no contact. #}
+      {%- set contact_entity = '' -%}
+      {%- set contact = states(contact_entity) if contact_entity else none -%}
+      {%- set valid = is_number(raw)
+          and (raw | regex_match('^[0-9]+([.][0-9]{1,2}0*)?$'
+                    if contact_entity else '^[0-9]+([.][0-9]+)?$')) -%}
 
-      <div class="meter-flame"><ha-icon icon="mdi:fire"></ha-icon></div>
+      <center>
+      <font color="#fcb91c">
+      <ha-icon icon="mdi:gas-burner"></ha-icon>
+      </font>
+      </center>
 
-      {% if value is not none and value >= 0 and value < 1000000000 %}
-        {% set parts = ('%08.2f' | format(value)).split('.') %}
-        <div class="meter-register">{% for digit in parts[0] %}<span class="meter-digit">{{ digit }}</span>{% endfor %}<span class="meter-separator">,</span>{% for digit in parts[1] %}<span class="meter-digit meter-decimal">{{ digit }}</span>{% endfor %}<small> m³</small></div>
-      {% else %}
-        <div class="meter-register">—<small> m³</small></div>
-      {% endif %}
+      <center>
+      {% if valid -%}
+        {%- set parts = raw.split('.') -%}
+        {%- set ival = parts[0] -%}
+        {%- set decimals = 2 if contact_entity else
+              ([2, [3, parts[1] | length if parts | length > 1 else 0] | min] | max) -%}
+        {%- set dval = parts[1][:decimals] if parts | length > 1 else '' -%}
+
+        {%- for i in range([0, 5 - (ival | length)] | max) -%}
+          <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+        {%- endfor -%}
+        {%- for i in ival -%}
+          <ha-icon icon="mdi:numeric-{{ i }}-box"></ha-icon>
+        {%- endfor -%}
+
+        <font color="#db0202"><b>,</b>
+        {%- for i in dval -%}
+          <ha-icon icon="mdi:numeric-{{ i }}-box"></ha-icon>
+        {%- endfor -%}
+        {%- for i in range([0, decimals - (dval | length)] | max) -%}
+          <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+        {%- endfor -%}
+
+        {%- if contact_entity -%}
+          {%- if contact == 'on' -%}
+            <ha-icon icon="mdi:numeric-5-box"></ha-icon>
+          {%- elif contact == 'off' -%}
+            <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+          {%- else -%}
+            </font><font color="#9e9e9e">
+            <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+          {%- endif -%}
+        {%- endif -%}
+        </font><b>m³</b>
+      {%- else -%}
+        <font color="#9e9e9e">
+        <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+        <b>— m³</b>
+        </font>
+      {%- endif %}
+      </center>
     grid_options:
-      columns: 12
+      columns: full
       rows: 2
     tap_action:
       action: more-info
       entity: sensor.gas_zahlerstand
-    card_mod:
-      style:
-        ha-markdown $: |
-          :host { padding: 8px 12px !important; }
-          ha-markdown-element .meter-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--secondary-text-color);
-          }
-          ha-markdown-element .meter-flame {
-            text-align: center;
-            color: #e6a51a;
-            --mdc-icon-size: 20px;
-            line-height: 22px;
-          }
-          ha-markdown-element .meter-register {
-            display: flex;
-            justify-content: center;
-            align-items: baseline;
-            gap: 3px;
-            font-size: 18px;
-            line-height: 22px;
-            font-weight: 700;
-          }
-          ha-markdown-element .meter-digit {
-            display: inline-block;
-            background: #17191c;
-            color: #fff;
-            border-radius: 2px;
-            text-align: center;
-            width: 0.85em;
-            font-variant-numeric: tabular-nums;
-          }
-          ha-markdown-element .meter-decimal { background: #c62828; }
-          ha-markdown-element .meter-register small { font-size: 11px; }
   - type: markdown
     content: |
       {% set p = (state_attr('sensor.gas_calorific_value_gasenergie_kwh', 'periods') or {}).get('yesterday', {}) or {} %}

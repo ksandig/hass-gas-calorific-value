@@ -39,7 +39,7 @@ from .providers import (
     ProviderUnavailable,
     UnknownIdentifier,
 )
-from .providers.registry import PROVIDERS, create_provider
+from .providers.registry import PROVIDERS, create_provider, provider_choices
 from .tariffs import Tariff, TariffBook, TariffError
 
 NAME = "name"
@@ -109,13 +109,13 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         name = "Gas Calorific Value"
-        manual_label = "Manuell" if self.hass.config.language == "de" else "Manual"
+        choices = provider_choices(self.hass.config.language)
         if user_input is not None:
             name = user_input[NAME]
-            provider = user_input[CONF_PROVIDER]
+            provider = choices.get(user_input.get(CONF_PROVIDER))
             # HA's searchable custom-value combobox accepts arbitrary input;
             # only registered provider IDs can reach the configuration steps.
-            if provider not in (*PROVIDERS, PROVIDER_MANUAL):
+            if provider is None:
                 errors[CONF_PROVIDER] = "invalid_provider"
             else:
                 self._provider = provider
@@ -130,17 +130,15 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(NAME, default=name): str,
-                    vol.Required(CONF_PROVIDER, default=PROVIDER_INETZ): SelectSelector(
+                    vol.Required(CONF_PROVIDER): SelectSelector(
                         SelectSelectorConfig(
-                            options=[
-                                {"value": key, "label": spec.display_name}
-                                for key, spec in PROVIDERS.items()
-                            ]
-                            + [{"value": PROVIDER_MANUAL, "label": manual_label}],
-                            translation_key="provider",
+                            options=list(choices),
                             mode=SelectSelectorMode.DROPDOWN,
-                            sort=True,
-                            custom_value=True,
+                            sort=False,
+                            # Current HA frontend only forces native search for
+                            # >12 options; for short lists keep search with
+                            # explicit backend validation of free text.
+                            custom_value=len(choices) <= 12,
                         )
                     ),
                 }

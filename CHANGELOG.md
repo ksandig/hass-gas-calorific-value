@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3 — Unreleased (P5 acceptance corrections)
+- Empty initial provider field, sorted operator labels with manual last, visible names in the selector and device information.
+- Original nostalgic gas meter with optional reed contact, documented example montage.
+
 ## 0.4.2 — Unreleased (P5)
 - Searchable network-operator selector with readable names and strict provider validation.
 - Explicit confirmation for initial fallback during temporary service outages; do not bypass unknown identifiers or invalid responses.

@@ -6,7 +6,8 @@
         "data": {
           "name": "Name",
           "provider": "Netzbetreiber"
-        }
+        },
+        "description": "Bitte einen Netzbetreiber aus der Liste auswählen. Freie Eingaben werden nicht unterstützt. Fehlende Netzbetreiber können auf GitHub vorgeschlagen werden."
       },
       "inetz": {
         "title": "inetz konfigurieren",
@@ -128,15 +129,6 @@
       "invalid_price": "Nichtnegativer Preis mit maximal sechs Nachkommastellen erforderlich.",
       "invalid_description": "Maximal 100 Zeichen.",
       "overlapping_tariffs": "Tarifzeiträume überschneiden sich."
-    }
-  },
-  "selector": {
-    "provider": {
-      "options": {
-        "inetz": "inetz GmbH",
-        "manual": "Manuell",
-        "mitnetz_gas": "MITNETZ GAS"
-      }
     }
   },
   "entity": {

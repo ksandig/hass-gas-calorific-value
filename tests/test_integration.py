@@ -4,6 +4,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_SOURCE
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -26,7 +27,7 @@ async def test_manual_config_and_options(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     r = await hass.config_entries.flow.async_configure(
-        r["flow_id"], {"name": "Test gas", "provider": "manual"}
+        r["flow_id"], {"name": "Test gas", "provider": "Manual"}
     )
     assert r["step_id"] == "manual"
     r = await hass.config_entries.flow.async_configure(
@@ -41,6 +42,13 @@ async def test_manual_config_and_options(hass):
     await hass.async_block_till_done()
     entry = r["result"]
     assert entry.runtime_data.data.status == "manual"
+    assert entry.data["provider"] == "manual"
+    assert (
+        dr.async_get(hass)
+        .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        .model
+        == "Manual"
+    )
     assert hass.states.get("sensor.test_gas_conversion_factor").state == "10.35"
     r = await hass.config_entries.options.async_init(entry.entry_id)
     r = await hass.config_entries.options.async_configure(
@@ -76,6 +84,12 @@ async def test_inetz_cache_reload_and_diagnostics(hass):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.runtime_data.data.status == "provisional"
+        assert (
+            dr.async_get(hass)
+            .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+            .model
+            == "inetz GmbH"
+        )
         assert hass.states.get("sensor.test_gas_conversion_factor").state == "10.35"
         first = entry.runtime_data.data.last_success
         assert ID not in str(await async_get_config_entry_diagnostics(hass, entry))
@@ -102,7 +116,7 @@ async def test_inetz_flow_duplicate_and_invalid(hass):
             DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
         )
         return await hass.config_entries.flow.async_configure(
-            r["flow_id"], {"name": "Test inetz", "provider": "inetz"}
+            r["flow_id"], {"name": "Test inetz", "provider": "inetz GmbH"}
         )
 
     r = await begin()
@@ -154,7 +168,7 @@ async def test_initial_no_data_rejected_even_with_fallback(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     r = await hass.config_entries.flow.async_configure(
-        r["flow_id"], {"name": "Test inetz", "provider": "inetz"}
+        r["flow_id"], {"name": "Test inetz", "provider": "inetz GmbH"}
     )
     with patch(
         "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
@@ -230,7 +244,7 @@ async def test_correction_factor_required(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Required", "provider": "manual"}
+        result["flow_id"], {"name": "Required", "provider": "Manual"}
     )
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -301,7 +315,7 @@ async def test_new_entry_conversion_default_on(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "New", "provider": "manual"}
+        result["flow_id"], {"name": "New", "provider": "Manual"}
     )
     fields = {str(k): k for k in result["data_schema"].schema}
     assert fields["energy_conversion_enabled"].default() is True
@@ -321,7 +335,7 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
             DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
         )
         return await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"name": "MITNETZ test", "provider": "mitnetz_gas"}
+            result["flow_id"], {"name": "MITNETZ test", "provider": "MITNETZ GAS"}
         )
 
     result = await begin()
@@ -361,6 +375,12 @@ async def test_mitnetz_flow_setup_options_and_duplicate(hass):
             "provider": "mitnetz_gas",
             "market_location_id": identifier,
         }
+        assert (
+            dr.async_get(hass)
+            .async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+            .model
+            == "MITNETZ GAS"
+        )
         assert identifier not in entry.unique_id
         assert hass.states.get("sensor.mitnetz_test_conversion_factor").state == "10.35"
         assert identifier not in str(
@@ -589,14 +609,23 @@ async def test_provider_selector_dropdown(hass):
     fields = {str(k): v for k, v in result["data_schema"].schema.items()}
     assert fields["provider"].config["mode"] == "dropdown"
     assert fields["provider"].config["custom_value"] is True
-    assert {option["label"] for option in fields["provider"].config["options"]} >= {
-        "inetz GmbH",
-        "MITNETZ GAS",
-    }
+    assert fields["provider"].config["sort"] is False
+    assert [
+        option["value"] if isinstance(option, dict) else option
+        for option in fields["provider"].config["options"]
+    ] == ["inetz GmbH", "MITNETZ GAS", "Manual"]
+    field = next(k for k in result["data_schema"].schema if str(k) == "provider")
+    import voluptuous as vol
+
+    assert field.default is vol.UNDEFINED
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
     )
     assert result["errors"] == {"provider": "invalid_provider"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Search", "provider": "Manual"}
+    )
+    assert result["step_id"] == "manual"
 
 
 async def test_mitnetz_all_individual_months_failed_during_setup(hass):
@@ -608,7 +637,7 @@ async def test_mitnetz_all_individual_months_failed_during_setup(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "MITNETZ", "provider": "mitnetz_gas"}
+        result["flow_id"], {"name": "MITNETZ", "provider": "MITNETZ GAS"}
     )
     with patch(
         "custom_components.gas_calorific_value.providers.mitnetz.MitnetzProvider.fetch",
@@ -644,7 +673,7 @@ async def test_initial_fallback_does_not_bypass_validation(
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Offline", "provider": "inetz"}
+        result["flow_id"], {"name": "Offline", "provider": "inetz GmbH"}
     )
     with patch(
         "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
@@ -667,7 +696,7 @@ async def test_initial_temporary_failure_confirm_and_recover(hass):
         DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
     )
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": "Offline", "provider": "inetz"}
+        result["flow_id"], {"name": "Offline", "provider": "inetz GmbH"}
     )
     with patch(
         "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
@@ -711,3 +740,19 @@ async def test_initial_temporary_failure_confirm_and_recover(hass):
         assert entry.runtime_data.data.value == 11.5
         assert entry.runtime_data.data.last_success is not None
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_provider_selector_german(hass):
+    hass.config.language = "de"
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert [
+        option["value"] if isinstance(option, dict) else option
+        for option in fields["provider"].config["options"]
+    ] == ["inetz GmbH", "MITNETZ GAS", "Manuell"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Test", "provider": "Manuell"}
+    )
+    assert result["step_id"] == "manual"

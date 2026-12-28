@@ -29,3 +29,27 @@ provider IDs, source statistics, tariff model or statistic identifiers.
    compatibility testing. No false HACS approval claim.
 7. Complete source expansion (P6), then release review (P7).
    Tag, release and catalog PR require separate authorization.
+
+
+## HA-Test practical results — 28 December 2026 (0.4.2)
+- P5.01: search and backend rejection confirmed. UI corrections: blank initial field,
+  manual last, readable selected labels and service model; native short-list
+  search still exposes custom-value affordance, rejected by backend.
+- P5.02: all eight manual mode cases passed; 11.5 -> 12.0 kWh/m³,
+  conversion factor 10.925 -> 11.4, no reference month or last success.
+- P5.03: controlled synthetic MITNETZ outage, setup rejection without fallback,
+  explicit confirmation with fallback, no claimed published result.
+- P5.04: simulated published value superseded fallback (11.6; 11.02 conversion),
+  subsequent offline reload used cached value and retained last success.
+  Simulation removed, test entry deleted and original provider restored.
+- P5.05 and P5.08: existing services, tariffs, cards, and manual values
+  survived reboot; user confirmed checklist.
+- P5.06: local integration icon visible.
+- P5.07: user supplied dashboard montage (production meter and test statistics).
+  Original numeric-icon design included with optional third-digit contact.
+  Actual updated YAML layout and selector fixes require final visual retest.
+
+0.4.3 corrective package: no provider ID, entity ID or statistic ID changes.
+The native selector's short-list search requires its custom-value mode; the
+backend rejects entries not in the visible list. For >12 options the native
+search no longer needs it. No fake options or frontend patches.

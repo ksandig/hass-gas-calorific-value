@@ -10,6 +10,7 @@ from ..const import (
     CONF_MELO,
     CONF_PROVIDER,
     PROVIDER_INETZ,
+    PROVIDER_MANUAL,
     PROVIDER_MITNETZ,
 )
 from ..models import normalize_malo, normalize_melo
@@ -35,6 +36,28 @@ PROVIDERS = {
         CONF_MALO, normalize_malo, "invalid_malo", MitnetzProvider, "MITNETZ GAS"
     ),
 }
+
+
+def provider_label(provider_id: str, language: str) -> str:
+    """Display names are presentation only; stored IDs remain stable."""
+    if provider_id == PROVIDER_MANUAL:
+        return "Manuell" if language == "de" else "Manual"
+    return PROVIDERS[provider_id].display_name
+
+
+def provider_choices(language: str) -> dict[str, str]:
+    """Visible labels as UI values, mapped back to stored provider IDs."""
+    choices = {
+        spec.display_name: key
+        for key, spec in sorted(
+            PROVIDERS.items(), key=lambda item: item[1].display_name.casefold()
+        )
+    }
+    manual = provider_label(PROVIDER_MANUAL, language)
+    if len(choices) != len(PROVIDERS) or manual in choices:
+        raise ValueError("Duplicate provider display names")
+    choices[manual] = PROVIDER_MANUAL
+    return choices
 
 
 def create_provider(

@@ -6,7 +6,8 @@
         "data": {
           "name": "Name",
           "provider": "Network operator"
-        }
+        },
+        "description": "Select a network operator from the list. Custom entries are not supported. You can request additional operators on GitHub."
       },
       "inetz": {
         "title": "Configure inetz",
@@ -128,15 +129,6 @@
       "invalid_price": "Enter a nonnegative price with up to six decimal places.",
       "invalid_description": "Maximum 100 characters.",
       "overlapping_tariffs": "Tariff periods overlap."
-    }
-  },
-  "selector": {
-    "provider": {
-      "options": {
-        "inetz": "inetz GmbH",
-        "manual": "Manual",
-        "mitnetz_gas": "MITNETZ GAS"
-      }
     }
   },
   "entity": {

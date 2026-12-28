@@ -21,6 +21,12 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 - Acht Verbrauchszeiträume fürs Dashboard; mehrere Lieferstellen unabhängig.
 - Einrichtung auf Deutsch und Englisch, kein zusätzliches Benutzerkonto.
 
+## Dashboard
+
+<img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
+
+*Beispiel-Dashboard (Fotomontage aus Produktiv- und Testsystem; optionale Zähler-Bedienelemente sind individuell).*
+
 ## Unterstützte Netzbetreiber
 
 | Netzbetreiber | Einrichtung |
