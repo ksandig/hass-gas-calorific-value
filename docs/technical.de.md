@@ -62,3 +62,9 @@ Siehe [P4-Abnahme](../P4-ACCEPTANCE.md).
 wesernetz und SWM Magdeburg benötigen nur die Auswahl des passenden Brennwertbezirks. Stadtwerke Stade, Eichstätt und Bad Salzuflen benötigen keine Kennung. Zustandszahl und optionaler Ersatzwert/Gaszähler bleiben unverändert. Mehrere unabhängige Gaszähler können denselben Bezirk nutzen; öffentliche Bezirke sind keine eindeutigen Lieferstellen.
 
 Die Integration lädt HTML per HTTPS, wertet Tabellenköpfe, Einheiten und Monate aus und speichert nur validierte Monatswerte. Leere Monate werden nicht geschätzt. Widersprüchliche oder fehlerhafte Monatswerte werden als fehlgeschlagene Veröffentlichung gemeldet, ohne andere Monate zu verwerfen oder bereits vorhandene Cachewerte zu überschreiben. Siehe [P6-Abnahme](../P6-ACCEPTANCE.md).
+
+## P6.2 – Öffentliche Excel- und Hybridquellen
+
+**Mainzer Netze:** Auswahl der fünf Brennwertgebiete anhand der [offiziellen Gebietszuordnung](https://www.mainzer-netze.de/erdgas/netzzugang/brennwerte). Aktuelle Monatswerte aus HTML, ältere Jahre aus dem dynamisch verlinkten XLSX-Archiv. Gebiet 5 ist erst ab 2016 ausgewiesen. Bei fehlerhaftem Archiv bleiben gültige HTML-Werte nutzbar.
+
+**Netz Leipzig:** Bezirk anhand des aktuellen Straßenverzeichnisses auf der [Downloadseite](https://www.netz-leipzig.de/downloads/netznutzung/) bestimmen; keine Adresse in GCV eingeben. 20 veröffentlichte Bezirke, Nummern 1–8 und 10–21. GCV verwendet die Tabelle für die seit Januar 2024 gültige Bezirkseinteilung; ältere Tabellen werden bewusst nicht auf den aktuellen Bezirk übertragen. Nur die eindeutig beschrifteten Brennwertspalten werden importiert, nicht die Dichte, CO₂-Werte oder veröffentlichte Zustandszahlen. Die individuelle Zustandszahl bleibt konfigurabel.

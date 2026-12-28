@@ -19,8 +19,12 @@ from . import Provider
 from .bad_salzuflen import BadSalzuflenProvider
 from .eichstaett import EichstaettProvider
 from .inetz import InetzProvider
+from .leipzig import DISTRICTS as LEIPZIG_DISTRICTS
+from .leipzig import LeipzigProvider
 from .magdeburg import DISTRICTS as MAGDEBURG_DISTRICTS
 from .magdeburg import MagdeburgProvider
+from .mainz import DISTRICTS as MAINZ_DISTRICTS
+from .mainz import MainzProvider
 from .mitnetz import MitnetzProvider
 from .stade import StadeProvider
 from .wesernetz import DISTRICTS as WESERNETZ_DISTRICTS
@@ -99,6 +103,22 @@ PROVIDERS = {
         "invalid_provider",
         BadSalzuflenProvider,
         "Stadtwerke Bad Salzuflen",
+    ),
+    "mainzer_netze": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(MAINZ_DISTRICTS),
+        "invalid_district",
+        MainzProvider,
+        "Mainzer Netze",
+        MAINZ_DISTRICTS,
+    ),
+    "netz_leipzig": ProviderSpec(
+        CONF_DISTRICT,
+        _district_validator(LEIPZIG_DISTRICTS),
+        "invalid_district",
+        LeipzigProvider,
+        "Netz Leipzig",
+        LEIPZIG_DISTRICTS,
     ),
 }
 

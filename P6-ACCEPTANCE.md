@@ -1,6 +1,6 @@
 # P6 — Provider expansion
 
-Target: 13 automatic operators plus Manual. P6.1 provides seven automatic
+Target: 13 automatic operators plus Manual. P6.2 provides nine automatic
 operators in total; version 0.5.0 is a development build, not a release.
 No changes to existing entry IDs, entity/statistic IDs, gas meter statistics,
 energy/tariff calculations, or manual mode. Selector placeholder work is
@@ -51,3 +51,41 @@ values listed above do not increase the coordinator's existing 12/24 limit.
 6. Confirm manual last, current provider search unchanged. P6.5 retests
    initial blank selection and normal no-custom-value search with >12 entries.
 7. No release, tag, or HACS catalogue submission until P7 approval.
+
+
+## P6.2 — Public XLSX and hybrid sources
+
+Source pages and workbooks downloaded and inspected on 28 December 2026.
+No raw workbooks, street directory or customer information committed.
+
+| Operator | Districts | Latest available reference | Published usable months |
+| --- | ---: | --- | ---: |
+| Mainzer Netze | 5 | October 2026 | 202 for districts 1–4, 130 for district 5 |
+| Netz Leipzig | 20 | November 2026 | 35 per current district |
+
+Mainz: current HTML only up to October; November is not invented.
+For December 2024–November 2026, 23 values are available, e.g.
+district 1 October 2026 = 11.527 kWh/m³. The archive covers 2010–2025
+(district 5 begins in 2016). HTML is authoritative for the published
+calendar year(s); an unavailable archive cannot wipe valid current HTML data.
+
+Leipzig: current workbook contains two district layouts and a separate
+infeed section. Only the current (January 2024 onward) district worksheet
+and labelled calorific value columns are used; district 9 is not published
+in that layout. For December 2024–November 2026 all 24 values exist in each
+of the 20 current districts. District 1 November 2026 = 11.523 kWh/m³.
+Do not use the 2023 or older mapping for a currently selected district.
+The official street directory is for users to identify the district manually;
+no street address is sent or retained. The currently published correction
+factor columns are intentionally not used in place of the user's factor.
+
+### Additional HA-Test checklist (pending)
+
+- Mainzer Netze: select a district and compare October 2026, 23/24 for a test
+  meter; November remains absent until published. Test an archive outage
+  with current HTML still available.
+- Netz Leipzig: select a current district from the public directory and
+  compare November 2026, 24/24 for a test meter. Repeat with another district,
+  and confirm correct district labels and independent entries.
+- Check year rollover, cached values after reload, and existing tariffs.
+- Ensure no address, MaLo or MeLo is required; no new dependencies.

@@ -615,7 +615,9 @@ async def test_provider_selector_dropdown(hass):
         for option in fields["provider"].config["options"]
     ] == [
         "inetz GmbH",
+        "Mainzer Netze",
         "MITNETZ GAS",
+        "Netz Leipzig",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
         "Stadtwerke Stade",
@@ -762,7 +764,9 @@ async def test_provider_selector_german(hass):
         for option in fields["provider"].config["options"]
     ] == [
         "inetz GmbH",
+        "Mainzer Netze",
         "MITNETZ GAS",
+        "Netz Leipzig",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
         "Stadtwerke Stade",
@@ -897,5 +901,50 @@ async def test_public_fallback_and_invalid_publication(hass):
         await hass.async_block_till_done()
         entry = result["result"]
         assert entry.runtime_data.data.status == "manual_fallback"
+        assert entry.runtime_data.data.value == 11.5
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "label, provider, district_label, module",
+    [
+        ("Mainzer Netze", "mainzer_netze", "Gebiet 2 – Nauheim", "mainz.MainzProvider"),
+        (
+            "Netz Leipzig",
+            "netz_leipzig",
+            "2: Leipzig Zone Meusdorf",
+            "leipzig.LeipzigProvider",
+        ),
+    ],
+)
+async def test_public_xlsx_provider_flow(hass, label, provider, district_label, module):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "XLSX test", "provider": label}
+    )
+    assert result["step_id"] == "public"
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert district_label in fields["district"].config["options"]
+    assert "market_location_id" not in fields
+    assert "metering_location_id" not in fields
+    previous = month_key(dt_util.now().date(), -1)
+    with patch(
+        f"custom_components.gas_calorific_value.providers.{module}.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                "district": district_label,
+                "volume_correction_factor": "0.95",
+                "energy_conversion_enabled": False,
+            },
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.data == {"provider": provider, "district": "2"}
         assert entry.runtime_data.data.value == 11.5
         assert await hass.config_entries.async_unload(entry.entry_id)

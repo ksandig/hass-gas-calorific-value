@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.5.0 — Unreleased (P6.1 development)
+## 0.5.0 — Unreleased (P6.1–P6.2 development)
+- Mainzer Netze (current HTML plus annual XLSX archive) and Netz Leipzig (public multi-column XLSX, districts valid from January 2024).
+- Dynamic allowlisted workbook discovery and independently handled archive failures.
 - Five public HTML sources: wesernetz, SWM Magdeburg, Stadtwerke Stade, Eichstätt and Bad Salzuflen.
 - District selection or identifier-free setup; existing customer-specific configurations remain unchanged.
 - Shared HTML parsing and bounded retrieval, month-specific conflict handling and synthetic regression tests.

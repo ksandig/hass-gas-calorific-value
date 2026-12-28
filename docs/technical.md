@@ -78,3 +78,9 @@ See [P4 acceptance](../P4-ACCEPTANCE.md).
 wesernetz and SWM Magdeburg require only the appropriate calorific value district. Stadtwerke Stade, Eichstätt and Bad Salzuflen require no identifier. Correction factor and optional fallback/meter remain unchanged. Multiple independent meters may use the same public district; districts are not unique customer locations.
 
 HTML is fetched via HTTPS; table headers, units and months are validated. Blank months are not guessed. Conflicting or malformed values are reported as failed publications without dropping other months or overwriting previously cached values. See [P6 acceptance](../P6-ACCEPTANCE.md).
+
+## P6.2 — Public XLSX and hybrid sources
+
+**Mainzer Netze:** select one of five calorific value districts using the [official area mapping](https://www.mainzer-netze.de/erdgas/netzzugang/brennwerte). Current months are read from HTML, earlier years from the dynamically linked XLSX archive. District 5 is only listed from 2016. Valid HTML values remain available if the archive fails.
+
+**Netz Leipzig:** use the current street directory on the [download page](https://www.netz-leipzig.de/downloads/netznutzung/) to identify the district; no address is entered in GCV. 20 published districts, numbered 1–8 and 10–21. GCV uses the worksheet for the mapping effective since January 2024; older worksheets are intentionally not assigned to a current district. Only explicitly labelled calorific-value columns are imported, not density, CO₂ or published correction factors. The individual correction factor remains configurable.
