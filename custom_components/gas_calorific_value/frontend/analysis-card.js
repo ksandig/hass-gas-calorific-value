@@ -1042,6 +1042,9 @@ export class GasCalorificAnalysisCard extends BaseElement {
   }
   select(label,value,choices,onchange,disabled=false){
     const control=el("select",{
+      // An explicit accessible name prevents option text from becoming part
+      // of the wrapping label, particularly after a locale switch.
+      "aria-label":label,
       disabled,
       onchange:e=>onchange(e.target.value)
     },choices.map(([v,t])=>option(v,t)));

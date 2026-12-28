@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const source = await readFile(new URL('../../custom_components/gas_calorific_value/frontend/analysis-card.js',import.meta.url),'utf8');
-const {dateInZone,validateRange,buildInvoice,metricValue,csvText,exportRows} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {GasCalorificAnalysisCard,dateInZone,validateRange,buildInvoice,metricValue,csvText,exportRows} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 
 test('dates are local to HA, not the browser; bound inclusive range',()=>{
   assert.equal(dateInZone('Europe/Berlin',new Date('2026-01-01T23:30:00Z')),'2026-01-02');
@@ -31,4 +31,33 @@ test('CSV escaping, UTF-8 BOM, numeric negatives and nulls',()=>{
 test('quality exports interval details and source events without identifiers',()=>{
   const rows=exportRows('quality',{timezone:'UTC',quality:{coverage:{volume:{seconds:0,missing_seconds:3600,percent:0}},issues:{negative:{seconds:3600,interval_count:1,truncated:false,intervals:[{start_ts:1,end_ts:3601}]}},negative_transitions:{count:1,truncated:false,events:[{previous_sample_ts:0,sample_ts:1,delta_m3:-0.08,affected_start_ts:1,affected_end_ts:3601}]}}});
   assert(rows.some(r=>r[0]===0&&r[2]===-0.08));assert(rows.some(r=>r[0]==='volume'&&r[3]===0));
+});
+
+
+test('native select has an accessible name independent of option captions',()=>{
+  const originalDocument=globalThis.document, originalNode=globalThis.Node;
+  class Element {
+    constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.events={};}
+    append(...children){this.children.push(...children);}
+    setAttribute(key,value){this.attrs[key]=value;}
+    addEventListener(key,handler){this.events[key]=handler;}
+  }
+  globalThis.Node=Element;
+  globalThis.document={createElement:tag=>new Element(tag),createTextNode:text=>text};
+  try {
+    let changed;
+    for(const label of ['Gasdienst','Gas service']){
+      const wrapper=GasCalorificAnalysisCard.prototype.select(label,'demo', [['demo','Testdienst'],['other','Second service']],value=>{changed=value;});
+      const control=wrapper.children[1];
+      assert.equal(control.tag,'select');
+      assert.equal(control.attrs['aria-label'],label);
+      assert.equal(control.value,'demo');
+      assert.deepEqual(control.children.map(option=>option.value),['demo','other']);
+      control.events.change({target:{value:'other'}});
+      assert.equal(changed,'other');
+    }
+  } finally {
+    if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;
+    if(originalNode===undefined)delete globalThis.Node;else globalThis.Node=originalNode;
+  }
 });

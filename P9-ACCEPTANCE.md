@@ -567,3 +567,12 @@ diagnosis, CSV/JSON downloads, mobile width, errors, service switching and
 console errors. Local Python and JS tests must pass; local browser availability
 is not assumed. Real HA frontend rendering and install/rollback are separate
 practical acceptance gates in P9.8.
+
+P9.7 CI follow-up: the first actual Chromium run passed the preceding
+consumption, invoice, quality, export, mobile and error-state interactions;
+it timed out locating the English gas-service selector by its exact label.
+The shared native select helper now provides an explicit localized accessible
+name independent of option captions. The browser test still requires the
+exact accessible name and verifies the selected service and cleared invoice
+inputs. A local JavaScript regression test covers the shared selector in both
+languages; the full browser rerun remains a CI gate.

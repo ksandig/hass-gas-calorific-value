@@ -204,7 +204,11 @@ def run():
             'window.failure=null;document.querySelector("gas-calorific-analysis-card").hass={...window.hass,language:"en"}'
         )
         page.get_by_role("button", name="Consumption & costs").wait_for()
-        page.get_by_label("Gas service", exact=True).select_option("other")
+        # Test the actual accessible name rather than a CSS or positional
+        # selector; option captions must not leak into the field name.
+        service = page.get_by_role("combobox", name="Gas service", exact=True)
+        service.select_option("other")
+        assert service.input_value() == "other"
         page.get_by_role("button", name="Invoice comparison", exact=True).click()
         assert (
             page.get_by_role("textbox", name="Volume (m³)", exact=True).input_value()
