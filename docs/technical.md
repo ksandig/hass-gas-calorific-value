@@ -102,3 +102,17 @@ generic title. The parser verifies month/year cells, the billing value column
 and the exact district, and rejects conflicting/malformed publications.
 Missing historical districts are not filled. If your supply changed district,
 verify the historical assignment before interpreting backfilled values.
+
+## P6.4b — Netze BW
+
+Enter the supply address using the spelling accepted by the
+[public calculator](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft).
+The configured address is stored in the Home Assistant entry and transmitted
+to the operator's official JSON API. It is not included in GCV diagnostics
+or automatic entity/device names. The public browser configuration is read
+without executing scripts; its subscription key is not embedded in source
+code. The adapter verifies the returned address and operator responsibility,
+and requests each complete calendar month separately; a multi-month weighted
+average must never be treated as a monthly value. The calculator's output
+is not legally binding. MaLo-based lookup has not been validated and is not
+enabled; the correction factor is entered from the gas bill.

@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_ADDRESS,
     CONF_ENERGY_ENABLED,
     CONF_FALLBACK,
     CONF_MANUAL,
@@ -39,6 +40,7 @@ from .providers import (
     ProviderUnavailable,
     UnknownIdentifier,
 )
+from .providers.netze_bw import FORM_FIELDS, identifier_from_form
 from .providers.registry import PROVIDERS, create_provider, provider_choices
 from .tariffs import Tariff, TariffBook, TariffError
 
@@ -124,6 +126,8 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return await self.async_step_inetz()
                 if provider == PROVIDER_MANUAL:
                     return await self.async_step_manual()
+                if provider == "netze_bw":
+                    return await self.async_step_netze_bw()
                 if PROVIDERS[provider].public:
                     return await self.async_step_public()
                 return await self.async_step_remote()
@@ -155,6 +159,9 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_remote(self, user_input=None):
         return await self._remote_form(self._provider, "remote", user_input)
 
+    async def async_step_netze_bw(self, user_input=None):
+        return await self._remote_form("netze_bw", "netze_bw", user_input)
+
     async def async_step_public(self, user_input=None):
         return await self._remote_form(self._provider, "public", user_input)
 
@@ -165,18 +172,20 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             options, errors = _parse_options(user_input, provider)
             try:
-                if spec.districts:
+                if field == CONF_ADDRESS:
+                    identifier = identifier_from_form(user_input)
+                elif spec.districts:
                     # Use readable UI labels but stable stored district keys.
                     labels = {label: key for key, label in spec.districts.items()}
                     identifier = spec.normalize(labels[user_input[field]])
                 else:
                     identifier = spec.normalize(user_input[field] if field else "")
             except (ValueError, KeyError):
-                errors[field] = spec.invalid_error
+                errors["base" if field == CONF_ADDRESS else field] = spec.invalid_error
             if not errors:
                 # Many independent meters can share a public district. Only
                 # customer-specific identifiers identify a unique location.
-                if not spec.public:
+                if not spec.public and field != CONF_ADDRESS:
                     hashed = hashlib.sha256(identifier.encode()).hexdigest()
                     await self.async_set_unique_id(f"{provider}:{hashed}")
                     self._abort_if_unique_id_configured()
@@ -204,7 +213,9 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             else "no_data"
                         )
                 except UnknownIdentifier:
-                    errors[field or "base"] = "unknown_identifier"
+                    errors["base" if field == CONF_ADDRESS else field or "base"] = (
+                        "unknown_identifier"
+                    )
                 except ProviderUnavailable:
                     unavailable = True
                     errors["base"] = "cannot_connect"
@@ -221,7 +232,19 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         options=options,
                     )
         fields = {}
-        if field:
+        if field == CONF_ADDRESS:
+            fields.update(
+                {
+                    vol.Required(
+                        key,
+                        description={"suggested_value": user_input[key]}
+                        if user_input and key in user_input
+                        else None,
+                    ): str
+                    for key in FORM_FIELDS
+                }
+            )
+        elif field:
             marker = vol.Required(
                 field,
                 description={"suggested_value": user_input[field]}

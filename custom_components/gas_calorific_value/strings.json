@@ -56,6 +56,20 @@
           "energy_conversion_enabled": "Convert gas consumption to kWh",
           "district": "Calorific value district"
         }
+      },
+      "netze_bw": {
+        "title": "Configure Netze BW",
+        "description": "The supply address is sent directly to Netze BW to retrieve calorific values. Use the spelling from the public calculator. The correction factor from your gas bill is still required separately. Address-based results are not legally binding.",
+        "data": {
+          "postal_code": "Postal code",
+          "city": "City",
+          "street": "Street",
+          "house_number": "House number",
+          "volume_correction_factor": "Volume correction factor",
+          "fallback_calorific_value": "Fallback calorific value (optional, kWh/m³)",
+          "gas_meter": "Gas meter (m³, required when converting)",
+          "energy_conversion_enabled": "Convert gas consumption to kWh"
+        }
       }
     },
     "error": {
@@ -67,7 +81,8 @@
       "invalid_malo": "11 digits required.",
       "unknown_identifier": "Identifier not found in the published mapping.",
       "invalid_provider": "Select a network operator from the list.",
-      "invalid_district": "Specify a valid calorific value district."
+      "invalid_district": "Specify a valid calorific value district.",
+      "invalid_address": "Enter a complete valid supply address."
     },
     "abort": {
       "already_configured": "Location already configured."

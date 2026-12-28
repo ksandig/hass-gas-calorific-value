@@ -88,3 +88,18 @@ oder fehlerhafte Veröffentlichungen werden verworfen. Fehlende historische
 Bezirke werden nicht ergänzt. Bei einem Wechsel des Brennwertbezirks muss
 die historische Zuordnung vor der Interpretation nachimportierter Werte
 geprüft werden.
+
+## P6.4b – Netze BW
+
+Die Verbrauchsstellenadresse in der vom
+[öffentlichen Rechner](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft)
+akzeptierten Schreibweise eingeben. Die Adresse wird im HA-Konfigurationseintrag
+gespeichert und an die offizielle JSON-Schnittstelle des Netzbetreibers übertragen.
+Sie wird weder in GCV-Diagnosedaten noch in automatisch erzeugten Entitäts-
+oder Gerätenamen ausgegeben. Die öffentliche Browserkonfiguration wird ohne
+Ausführung von Skripten ausgelesen; der Subscription-Key steht nicht im Quellcode.
+Die Source prüft die zurückgegebene Adresse und Netzbetreiberzuständigkeit
+und fragt jeden vollständigen Kalendermonat einzeln ab. Ein mengengewichteter
+Mehrmonatswert wird niemals als Monatswert importiert. Die Rechnerauskunft
+ist rechtlich nicht bindend. Der MaLo-Abruf ist noch nicht praktisch validiert
+und deshalb nicht aktiviert; die Zustandszahl wird der Gasabrechnung entnommen.

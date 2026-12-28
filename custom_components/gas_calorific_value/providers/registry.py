@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from aiohttp import ClientSession
 
 from ..const import (
+    CONF_ADDRESS,
     CONF_DISTRICT,
     CONF_MALO,
     CONF_MELO,
@@ -31,6 +32,7 @@ from .magdeburg import MagdeburgProvider
 from .mainz import DISTRICTS as MAINZ_DISTRICTS
 from .mainz import MainzProvider
 from .mitnetz import MitnetzProvider
+from .netze_bw import NetzeBwProvider, normalize_address
 from .neuss import DISTRICTS as NEUSS_DISTRICTS
 from .neuss import NeussProvider
 from .stade import StadeProvider
@@ -157,6 +159,13 @@ PROVIDERS = {
         "invalid_district",
         EnmProvider,
         "Energienetze Mittelrhein",
+    ),
+    "netze_bw": ProviderSpec(
+        CONF_ADDRESS,
+        normalize_address,
+        "invalid_address",
+        NetzeBwProvider,
+        "Netze BW",
     ),
 }
 

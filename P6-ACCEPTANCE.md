@@ -1,6 +1,6 @@
 # P6 — Provider expansion
 
-Target: 13 automatic operators plus Manual. P6.4 provides thirteen automatic
+Target: 13 automatic operators plus Manual. P6.4b provides fourteen automatic
 operators in total; version 0.5.0 is a development build, not a release.
 No changes to existing entry IDs, entity/statistic IDs, gas meter statistics,
 energy/tariff calculations, or manual mode. Selector placeholder work is
@@ -129,7 +129,7 @@ missing month is invented. Examples: district 2 = 11.473 kWh/m³, district
 - Thirteen automated operators plus Manual; empty initial selector remains
   deferred to P6.5.
 
-### Additional candidate research (not enabled)
+### Additional candidate research (P6.4 status; see P6.4b for Netze BW)
 
 - **Energie Mittelsachsen (EMS):** the public calculator downloads per-month
   CSV files in the browser; its published file catalogue ends in September
@@ -142,5 +142,37 @@ missing month is invented. Examples: district 2 = 11.473 kWh/m³, district
   using the operator's own public office address returned HTTP 400
   INSTALLATION_NOT_FOUND. Successful monthly response, interval semantics,
   responsibility validation and a legitimate test location are still
-  required. No keys, address, MaLo, raw response or provider code committed.
+  required. No keys, address, MaLo, raw response or provider code committed in P6.4.
   Do not list as supported before a successful authorized live test.
+
+## P6.4b — Netze BW
+
+Public municipal test address independently supplied and verified by the
+project lead. Read-only JSON requests matched the public calculator on
+28 December 2026: June–October 2026 = 11.534 kWh/m³ (comparison only);
+October 2026 = 11.548, November 2026 = 11.520, December 2024 = 11.490.
+The provider's product availability endpoint confirmed responsibility.
+The full December 2024–November 2026 backfill returned 24/24 valid monthly
+values with no failed months through the actual adapter (about 13 seconds).
+The combined-period result is **never** imported as individual months.
+Although the API responds for an unfinished month, GCV requests only
+completed months through the coordinator.
+
+- New configuration step: four address fields, separate correction factor,
+  optional conversion and fallback. Addresses are stored in the config entry
+  and transmitted only to the official provider API; never in diagnostics,
+  default titles or logs. Multiple meters can share an address.
+- Official public app configuration is retrieved at runtime; no API key
+  in Git or diagnostics. Fixed HTTPS host and endpoint validation, no
+  redirects, bounded JSON and two concurrent monthly requests.
+- Verify identical returned address, responsibility using the official
+  product endpoint, error classification, isolated failures and cache.
+  Latest two months of each range refresh daily; older successful values
+  are cached in memory for seven days. Restart repeats the bounded backfill.
+- MaLo mode is not included: no authorized successful test response yet.
+  The address calculator explicitly marks the results as not legally binding.
+  Use the individual correction factor from the bill.
+- P6.5 remains the selector correction and combined practical acceptance;
+  fourteen automatic operators plus Manual.
+
+CI fixtures use synthetic addresses and a synthetic browser key.

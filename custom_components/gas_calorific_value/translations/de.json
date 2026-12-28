@@ -56,6 +56,20 @@
           "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen",
           "district": "Brennwertbezirk"
         }
+      },
+      "netze_bw": {
+        "title": "Netze BW konfigurieren",
+        "description": "Die Adresse der Verbrauchsstelle wird zur Brennwertabfrage direkt an Netze BW übertragen. Bitte die Schreibweise aus dem öffentlichen Rechner verwenden. Die Zustandszahl Ihrer Gasabrechnung bleibt separat erforderlich. Die Angaben aus dem Adressrechner sind rechtlich nicht bindend.",
+        "data": {
+          "postal_code": "Postleitzahl",
+          "city": "Ort",
+          "street": "Straße",
+          "house_number": "Hausnummer",
+          "volume_correction_factor": "Zustandszahl",
+          "fallback_calorific_value": "Ersatzbrennwert (optional, kWh/m³)",
+          "gas_meter": "Gaszähler (m³, bei Umrechnung erforderlich)",
+          "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen"
+        }
       }
     },
     "error": {
@@ -67,7 +81,8 @@
       "invalid_malo": "11 Ziffern erforderlich.",
       "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden.",
       "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen.",
-      "invalid_district": "Bitte einen gültigen Brennwertbezirk angeben."
+      "invalid_district": "Bitte einen gültigen Brennwertbezirk angeben.",
+      "invalid_address": "Bitte eine vollständige gültige Adresse eingeben."
     },
     "abort": {
       "already_configured": "Lokation bereits konfiguriert."

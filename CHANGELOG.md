@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.5.0 — Unreleased (P6.1–P6.4 development)
-- Energienetze Mittelrhein (monthly XLSX worksheets; numeric district, including temporarily unnamed monthly sheets). Thirteen automatic operators plus Manual.
+## 0.5.0 — Unreleased (P6.1–P6.4b development)
+- Netze BW: verified public address-based monthly API, explicit address consent text, address matching and network responsibility validation, bounded requests and short-lived browser configuration. Fourteen automatic operators plus Manual.
+- Energienetze Mittelrhein (monthly XLSX worksheets; numeric district, including temporarily unnamed monthly sheets). Thirteen automatic operators plus Manual at P6.4.
 - Bonn-Netz (HTML/PDF archive), Stadtwerke Neuss (rolling PDF with L/H-gas transition), SWE Erfurt Netz (monthly PDF index and billing matrices).
 - Text-only PDF extraction with pinned pypdf; preserve ambiguous conversion months instead of guessing.
 - Mainzer Netze (current HTML plus annual XLSX archive) and Netz Leipzig (public multi-column XLSX, districts valid from January 2024).

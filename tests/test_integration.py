@@ -620,6 +620,7 @@ async def test_provider_selector_dropdown(hass):
         "Mainzer Netze",
         "MITNETZ GAS",
         "Netz Leipzig",
+        "Netze BW",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
         "Stadtwerke Neuss",
@@ -773,6 +774,7 @@ async def test_provider_selector_german(hass):
         "Mainzer Netze",
         "MITNETZ GAS",
         "Netz Leipzig",
+        "Netze BW",
         "Stadtwerke Bad Salzuflen",
         "Stadtwerke Eichstätt",
         "Stadtwerke Neuss",
@@ -1022,4 +1024,54 @@ async def test_public_enm_numeric_district(hass):
         entry = result["result"]
         assert entry.data == {"provider": "energienetze_mittelrhein", "district": "2"}
         assert entry.runtime_data.data.value == 11.5
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_netze_bw_address_flow(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "BW test", "provider": "Netze BW"}
+    )
+    assert result["step_id"] == "netze_bw"
+    fields = {str(k): v for k, v in result["data_schema"].schema.items()}
+    assert {"postal_code", "city", "street", "house_number"} <= set(fields)
+    assert "market_location_id" not in fields
+    options = {
+        "postal_code": "bad",
+        "city": "Teststadt",
+        "street": "Teststraße",
+        "house_number": "1",
+        "volume_correction_factor": "0.95",
+        "energy_conversion_enabled": False,
+    }
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], options)
+    assert result["errors"] == {"base": "invalid_address"}
+    options["postal_code"] = "12345"
+    with patch(
+        "custom_components.gas_calorific_value.providers.netze_bw.NetzeBwProvider.fetch",
+        new=AsyncMock(side_effect=UnknownIdentifier("Unknown")),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+    assert result["errors"] == {"base": "unknown_identifier"}
+    previous = month_key(dt_util.now().date(), -1)
+    with patch(
+        "custom_components.gas_calorific_value.providers.netze_bw.NetzeBwProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], options
+        )
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.data["provider"] == "netze_bw"
+        assert entry.title == "BW test"
+        assert entry.runtime_data.data.value == 11.5
+        diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+        assert "Teststraße" not in str(diagnostics)
+        assert "12345" not in str(diagnostics)
         assert await hass.config_entries.async_unload(entry.entry_id)
