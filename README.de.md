@@ -1,58 +1,44 @@
-# Gas Calorific Value (GCV)
+# Gas Calorific Value
 
-Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Anbieter: inetz GmbH und MITNETZ GAS. Unabhängiges Projekt.
+[English](README.md) · [Technische Dokumentation](docs/technical.de.md)
 
-**Entwicklungsstand P4 – noch kein Release, nicht produktiv installieren.**
+<img src="custom_components/gas_calorific_value/brand/icon.png" width="100" alt="Gas Calorific Value Icon">
 
-Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: inetz, MITNETZ GAS oder manuell. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
+[![Tests](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/ci.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/ci.yml)
+[![HACS-Validierung](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hacs.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hacs.yml)
+[![Hassfest](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hassfest.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hassfest.yml)
+[![Lizenz: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Die Integration fragt täglich die letzten zwölf abgeschlossenen Monate ab und hält veröffentlichte Werte lokal im Cache. Sie stellt Brennwert, Bezugsmonat, Datenstatus, letzte erfolgreiche Abfrage, Zustandszahl und Umrechnungsfaktor zur Verfügung. Ohne Zustandszahl bleiben die beiden zugehörigen Sensoren unbekannt. Die Bestandsentitäten bleiben unverändert. Bei aktiviertem Schalter „Gasverbrauch in kWh umrechnen“ ist ein vorhandener Gaszähler mit m³-Summenstatistik erforderlich. Ohne Umrechnung werden ausschließlich Brennwerte und Faktoren bereitgestellt.
+Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und Verbrauchskosten in Home Assistant anzeigen.
 
-Der inetz-Monatsbrennwert ist laut Anbieter ein Orientierungswert. Für den laufenden Monat wird der Vormonatswert nicht als endgültig ausgegeben: Der jeweils letzte veröffentlichte Wert ist vorläufige Grundlage. Der Datenstatus unterscheidet Vormonat, ältere Daten, Cache, manuelle Werte und Ersatzwerte. Mehrmonatige Abrechnungen können durch Mengengewichtung abweichen. Keine verbindliche Abrechnungsrechnung.
+**Entwicklungsstand vor dem ersten Release:** noch nicht im HACS-Standardkatalog veröffentlicht.
 
-Die Messlokation wird in der HA-Konfiguration gespeichert und nur zur Abfrage über HTTPS an inetz übertragen. Keine echten Kennungen in Git, Diagnosen oder Testdaten; keine Rohdaten von HTTP-Anfragen öffentlich teilen. Die Webschnittstelle hat keine öffentlich dokumentierte Stabilitätsgarantie.
+## Funktionen
 
-Für Installation und Tests siehe [README.md](README.md) und [Projektauftrag](PROJECT.md).
+- Brennwert, Zustandszahl, Umrechnungsfaktor und Datenqualität.
+- Optionale Energieumrechnung mit einem vorhandenen m³-Gaszähler und Historie.
+- Historische und zukünftige Tarife bearbeiten, Kosten automatisch neu berechnen.
+- Acht Verbrauchszeiträume fürs Dashboard; mehrere Lieferstellen unabhängig.
+- Einrichtung auf Deutsch und Englisch, kein zusätzliches Benutzerkonto.
 
-## P2 – Energieumrechnung (Testversion)
+## Unterstützte Netzbetreiber
 
-Unter Konfigurieren den Schalter für Energieumrechnung auswählen (bei neuen Einträgen standardmäßig aktiviert) und bei aktiver Umrechnung den Gaszähler angeben. Bestehende Einträge übernehmen ihren bisherigen Modus. GCV liest die stündlichen Summen der letzten bis zu 24 abgeschlossenen Kalendermonate und des laufenden Monats. Die erste Zustandszahl gilt für den Erstimport; spätere Änderungen (auch des manuellen Brennwerts) ab der nächsten vollen Stunde. Aus den Verbrauchsdifferenzen und dem jeweiligen lokalen Monatsbrennwert entsteht eine eigene kWh-Langzeitstatistik. Der erste Zählerwert dient nur als Basis. Spätere Brennwertkorrekturen werden in der GCV-Statistik nachgeführt. Fehlende ältere Faktoren, negative Summendifferenzen sowie Lücken werden gekennzeichnet; Lücken werden gleichmäßig auf Stunden verteilt. Fehlende Faktoren werden nicht als gültige Verbrauchswerte behandelt. Die vorhandene m³-Historie bleibt unverändert.
+| Netzbetreiber | Einrichtung |
+| --- | --- |
+| [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Messlokation (MeLo) |
+| [MITNETZ GAS](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) | Marktlokation (MaLo), Abgleich ausschließlich lokal |
+| Manuell | Eigener Brennwert |
 
-Der neue Anzeigesensor Gasenergie hat das Attribut `statistic_id`. Im Energie-Dashboard bitte die externe kWh-Statistik (Name endet mit „gas energy“) **anstelle** der m³-Quelle verwenden. Beide gleichzeitig würden doppelt zählen. Der Sensor aktualisiert sich stündlich, nicht minutenweise. Das Attribut `periods` bietet die acht Verbrauchszeiträume mit identischem Stundenabschluss für beide Einheiten. Beispiel: [Mushroom-Karten](examples/dashboard-de.yaml). Historische GCV-Statistiken bleiben bei Deaktivierung und Quellenwechsel erhalten. Sie können bei Bedarf in HA manuell gelöscht werden; solange die Umrechnung aktiviert ist, werden sie erneut erzeugt.
+[Weiteren Netzbetreiber vorschlagen](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe.
 
-[Prüfplan P2](P2-ACCEPTANCE.md). Keine produktive Installation vor praktischer Abnahme.
+## Installation
 
-### Nachgetragene Impulse und Zählerwechsel
+Angestrebte Mindestversion: Home Assistant 2025.8.0. Nach einem Release über HACS als benutzerdefiniertes Repository installieren, Home Assistant neu starten und **Gas Calorific Value** unter Geräte & Dienste hinzufügen.
 
-Positive Nachträge werden bei der nächsten Stundenstatistik als Verbrauch erfasst. Sie werden dem Zeitpunkt der Korrektur zugeordnet; wenn ein Impuls aus einem anderen Brennwertmonat stammt, kann der verwendete Faktor deshalb abweichen. Negative Summendifferenzen werden als Ausnahmefall gekennzeichnet und nicht als Verbrauch addiert. Ein bloßer Abgleich des absoluten Zählerstandes ist nicht dasselbe wie ein Verbrauchsnachtrag. Bei Zählerwechsel oder größerer Standskorrektur zuerst sicherstellen, dass Home Assistant bzw. die Quelle eine korrekte fortlaufende Summenstatistik liefert. GCV verwendet diese Summe und nicht den absoluten Zählerstand. Keine automatische Schätzung ungewöhnlicher Zählerstandssprünge oder nachträgliche Änderung der m³-Quelldaten.
+[![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
+[Einrichtung und Details](docs/technical.de.md) · [Dashboard mit Gasuhr und Kosten](examples/dashboard-full-de.yaml) · [Dashboard-Anleitung](docs/dashboard.md) · [Änderungen](CHANGELOG.md)
 
-## P3 – MITNETZ GAS (Prototyp)
+Für Entwickler: [Netzbetreiber beitragen](CONTRIBUTING.md).
 
-MITNETZ GAS veröffentlicht [monatliche XLSX-Dateien und eine Zuordnungstabelle](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung).
-Auswahl im Konfigurationsdialog: **MITNETZ GAS**, 11-stellige Marktlokations-ID (MaLo, nicht MeLo), Zustandszahl und optional Ersatzwert/Gaszähler. Die MaLo bleibt lokal; nur öffentliche Dokumente werden heruntergeladen. Fehlende Zuordnungen oder Brennwerte werden nicht geraten. Die aktuelle Zuordnung wird erst ab ihrem ersten vollständigen Monat verwendet. Die monatsbezogene Umrechnung ist keine verbindliche Abrechnung.
-
-Der vollständige Live-Abruf und die HA-Abnahme stehen noch aus. Siehe [P3-Abnahme](P3-ACCEPTANCE.md) und [Entwicklerleitfaden](CONTRIBUTING.md) für weitere Anbieter.
-
-Alternative Karten mit Markdown und card-mod: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
-
-
-Jede MITNETZ-Monatsdatei wird unabhängig geprüft. Ein fehlerhafter Download
-oder eine ungültige Arbeitsmappe verwirft weder andere Monate noch bereits
-gespeicherte Werte. Die Diagnosedaten zeigen `failed_months`,
-`month_failure_reasons` (feste Fehlercodes), `failed_ranges` (Fehler kompletter
-Abfragezeiträume) und `missing_months` (angefragte, im Cache fehlende Monate).
-Beim regulären täglichen Abruf werden Fehler erneut versucht und auch
-veröffentlichte Korrekturen geprüft. Fehlende historische Werte werden
-nicht erfunden. Vollständig leere Zusatzspalten am Ende der Arbeitsmappe
-werden akzeptiert, unerwartete befüllte Spalten abgelehnt.
-
-## P4 – Historische Tarifverwaltung und Verbrauchskosten
-
-Unter **Konfigurieren → Tarifverwaltung** lassen sich Arbeitspreise hinzufügen, bearbeiten und nach Bestätigung löschen. Beginn und optionales Enddatum gelten einschließlich in der lokalen HA-Zeitzone, ab 00:00 Uhr. Ein unbefristeter Vorgängertarif kann beim Hinzufügen eines Folgetarifs auf Wunsch am Vortag beendet werden. Überschneidungen sind nicht erlaubt. 0 bedeutet kein Preis, negative Preise sind ungültig; bis zu sechs Nachkommastellen (Punkt oder Komma). Die bei der ersten Tarifeingabe konfigurierte HA-Währung bleibt je Eintrag gespeichert.
-
-Die Preisentitäten zeigen den aktuellen und nächsten Arbeitspreis sowie den nächsten Wechsel (auch Tarifende ohne Folgetarif). Die Kostenentität existiert bei aktivierter Energieumrechnung; sie wird aus den vorhandenen stündlichen kWh-Differenzen berechnet. Ein zeitweise fehlender Tarif oder unvollständige Energiedaten ergeben unbekannte Kosten für den betroffenen Zeitraum, niemals einen Gratisverbrauch. Bekannte Teilbeträge und Schätzstatus sind in den Attributen verfügbar. Die Kosten umfassen nur den Arbeitspreis (keinen Grundpreis), keine verbindliche Abrechnung. Historische Tarifkorrekturen rechnen die Kosten seit der Ledger-Basis neu, ohne die Quellstatistik oder kWh-Statistik tarifbedingt zu ändern.
-
-Die Energieentität erhält in `periods` zusätzlich `cost`, `known_cost`, `cost_partial`, `cost_estimated` und `unknown_cost_hours`, sowie das Attribut `cost_currency`. Die Kostenentität ist eine Anzeige ohne eigene Langzeit-Summenstatistik (gerade weil rückwirkende Änderungen möglich sind). Das Beispiel [Markdown-Karten mit Kosten](examples/dashboard-markdown-costs-de.yaml) zeigt die Beträge mit vorhandenen Stundenperioden; * kennzeichnet Teilzeiträume. Bei nicht stündlich ausgerichteten lokalen Tagesgrenzen werden Kosten eines betroffenen UTC-Stundenintervalls proportional geschätzt; die Periodenkarten behalten die bestehende stündliche P2-Abgrenzung.
-
-Siehe [P4-Abnahme](P4-ACCEPTANCE.md).
+Die Werte dienen der Verbrauchsübersicht, nicht der Gasabrechnung. Bestehende Zähler und ihre Statistiken bleiben unverändert. Unabhängiges Projekt.

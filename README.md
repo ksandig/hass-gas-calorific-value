@@ -1,74 +1,44 @@
-# Gas Calorific Value (GCV)
+# Gas Calorific Value
 
-Home Assistant integration for automatically retrieving monthly gas calorific values from network operators. Providers: inetz and MITNETZ GAS (Germany). This is an independent project, not affiliated with any network operator or Home Assistant.
+[Deutsch](README.de.md) · [Technical documentation](docs/technical.md)
 
-**Development status: P4 prototype. No release yet. Do not install on production until tested.**
+<img src="custom_components/gas_calorific_value/brand/icon.png" width="100" alt="Gas Calorific Value icon">
 
-## Features (P1 + P2)
+[![Tests](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/ci.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/ci.yml)
+[![HACS validation](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hacs.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hacs.yml)
+[![Hassfest](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hassfest.yml/badge.svg)](https://github.com/ksandig/hass-gas-calorific-value/actions/workflows/hassfest.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- UI setup: inetz, MITNETZ GAS or manual value, required volume correction factor, optional fallback value.
-- Daily retrieval of the preceding 12 completed months, local persistent cache, protection against missing/invalid responses. No authentication or extra service account.
-- Separate sensors: latest calorific value (kWh/m³), month, data status, last successful retrieval, correction factor and effective conversion factor (kWh/m³). Existing P1 entries without a correction factor show unknown until configured.
-- Several independent entries, DE/EN translations, no changes to existing meters. Optional hourly gas energy conversion and backfill from an existing m³ recorder statistic; independent external kWh statistics.
+Automatically retrieve monthly gas calorific values, convert your existing gas meter's volume into energy and track consumption costs in Home Assistant.
 
-## Install on a test instance (after CI and review)
+**Pre-release development:** not yet published or listed in the HACS default catalog.
 
-Use a custom HACS repository or copy `custom_components/gas_calorific_value` into the Home Assistant configuration directory under `custom_components/`, restart and add **Gas Calorific Value** in Devices & services. Target minimum version: HA 2025.8.0, subject to tests. No YAML.
+## Features
 
-Choose a name and a provider. For inetz, enter the 33-character metering location ID from the gas bill and the required volume correction factor (`Zustandszahl`). Set a manual fallback if desired. Changes to numeric inputs are available through Configure. To change the metering location or provider, add a separate entry or remove/re-add it.
+- Monthly calorific values, volume correction factor and data-quality sensors.
+- Optional energy conversion from an existing m³ meter, with historical updates.
+- Editable historical and future tariffs with automatic cost recalculation.
+- Eight consumption periods for dashboards; multiple independent installations.
+- German and English configuration. No additional service account.
 
-## Data semantics
+## Supported network operators
 
-The inetz [website](https://www.inetz.de/messwesen/brennwerte/) calls a JSON endpoint that returns indicative monthly values. This endpoint is not a documented stable public API. The integration requests completed months only; the most recent published value is an estimate basis for the current month, not a contemporaneous billing value. Status `provisional` means the previous month's value; `outdated` means an older month's value; `cached` means the latest attempt returned no data or failed; `manual`/`manual_fallback` are user-supplied. The last successful fetch and reference month stay unchanged on API failure. No guarantee of reproducing a supplier's multi-month bill (network input-volume weighting).
+| Operator | Configuration |
+| --- | --- |
+| [inetz GmbH](https://www.inetz.de/messwesen/brennwerte/) | Metering location (MeLo) |
+| [MITNETZ GAS](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) | Market location (MaLo), matched locally |
+| Manual | User-entered calorific value |
 
-History is stored locally with corrections from subsequent updates overriding corresponding months. The provider returns only requested months; the integration keeps previously cached months. No customer identifiers are included in diagnostics, tests, entity IDs, or application log messages. The actual configured metering location is stored by Home Assistant in the config entry and sent to inetz via HTTPS; protect your local backups. Network intermediaries or the provider may log request parameters. Do not share raw HTTP traces.
+[Request another network operator](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Network operators are not the same as gas suppliers.
 
-## Development
+## Installation
 
-```sh
-python -m pip install -r requirements-test.txt
-python -m pytest -q
-```
+Target minimum Home Assistant version: 2025.8.0. Install as a HACS custom integration once a release is available; restart Home Assistant and add **Gas Calorific Value** under Devices & services.
 
-Tests use synthetic data; CI never calls actual inetz endpoints. See [PROJECT.md](PROJECT.md) for the initial project plan. See [CONTRIBUTING.md](CONTRIBUTING.md) for the provider interface and contribution scaffold.
+[![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
-## P2 – Energy conversion (experimental)
+[Setup and configuration](docs/technical.md) · [Dashboard with gas meter and costs](examples/dashboard-full-de.yaml) · [Dashboard instructions](docs/dashboard.md) · [Changelog](CHANGELOG.md)
 
-In Configure, enable conversion (on by default for new entries) and select an existing gas sensor (m³, with hourly recorder sum statistics). A meter is required when conversion is enabled; disable for calorific values and factors only. Existing entries preserve their previous mode. On first import, read up to 24 preceding calendar months plus completed hours in the current month; inetz additionally requests the preceding 12 older months in a separate daily call. The initial correction factor (and manual calorific value if applicable) is assumed for initial history. Later edits take effect at the next full hour. This is not a billing calculation.
+For developers: [Contribute a provider](CONTRIBUTING.md).
 
-Every hour at minute 10 UTC and on provider updates, differences of source sums are converted using the applicable local month. Missing current month values use the last published earlier month; revisions cause recalculation of only the separate GCV statistic. Unknown older months lacking a valid factor are omitted from the sum and marked partial; unexpected negative sum changes are flagged, not counted. Gaps are distributed evenly across the missing hours and marked estimated. The first source sample is the baseline. The cumulative GCV display sensor has no state class; use its external `statistic_id` for the Energy Dashboard instead of the original m³ series, never both. The display sensor's `periods` attribute contains eight paired time periods using the same completed-hour cutoff. Example Mushroom configuration: [examples/dashboard-de.yaml](examples/dashboard-de.yaml).
-
-The source meter and its statistics are read only. The local sample ledger and external statistics are retained, including when a meter is disabled or changed; each distinct source has a separate statistic identifier. Delete unused statistics explicitly in Home Assistant if desired; retained data can be regenerated while conversion is enabled. Long-term accuracy depends on source statistics and available provider history. See [P2 acceptance](P2-ACCEPTANCE.md).
-
-### Meter corrections and replacement
-
-Positive pulse corrections are included at the next hourly calculation using their recorded time (not the unknown original pulse time). A correction across a month boundary may therefore use a different calorific value. Negative source sum deltas are marked incomplete, not added as consumption. For meter replacement or absolute reading synchronization, first ensure the input's cumulative recorder sum represents actual consumption; GCV reads that sum, not the physical counter state. No automatic rewriting of the source statistics or guessing of the intent behind jumps.
-
-
-## P3 – MITNETZ GAS (prototype)
-
-Choose **MITNETZ GAS**, enter the eleven-digit market location ID (MaLo, not MeLo), correction factor and optional fallback/meter. The [official publication page](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung) links monthly XLSX files and the mapping table. The MaLo remains local; only public documents are downloaded. Missing districts or months are not guessed. The current mapping is used only from its first full month. Monthly conversion is not a supplier billing calculation.
-
-Full live retrieval and HA acceptance are pending; see [P3 acceptance](P3-ACCEPTANCE.md). Contributors can add adapters using [the provider scaffold](CONTRIBUTING.md).
-
-Alternative Markdown/card-mod dashboard cards: [examples/dashboard-markdown-de.yaml](examples/dashboard-markdown-de.yaml).
-
-
-Each independently published MITNETZ month is validated separately. A broken
-download or workbook does not invalidate other months or erase cached values.
-Diagnostics show `failed_months`, `month_failure_reasons` (fixed codes),
-`failed_ranges` (whole-range errors), and `missing_months` (requested months
-not available in cache). The normal daily update retries failures and checks
-for revisions; missing historical values are not invented. Extra completely
-empty trailing workbook columns are accepted, but unexpected nonempty columns
-are rejected.
-
-## P4 – Historical tariff management and consumption costs
-
-**Configure → Manage tariffs** adds, edits and deletes prices (with deletion confirmation). Start and optional end dates are inclusive, from local midnight in Home Assistant. When adding a following tariff, optionally close an open-ended predecessor on the previous day. Overlapping periods are rejected; zero means no price, negative prices are invalid, up to six decimal places (comma or dot). The HA currency at first tariff configuration is retained for the entry.
-
-Price sensors show current price, next price and next change (including expiry without a replacement). With conversion enabled, a cost display is derived from existing hourly kWh differences. Missing prices or missing/invalid energy make the affected cost unknown, not free gas; known subtotals and estimated/partial flags remain available. No fixed charges or billing guarantee. Retroactive price changes recompute costs since the ledger baseline, without price-related changes to source or kWh statistics.
-
-The energy sensor's `periods` includes `cost`, `known_cost`, `cost_partial`, `cost_estimated` and `unknown_cost_hours`, with `cost_currency` on the sensor. The cost display has no state class or additional long-term sum statistic, since it is retrospectively editable. See [Markdown cards with costs](examples/dashboard-markdown-costs-de.yaml) (* marks partial periods). For local midnights not aligned with UTC hours, affected hourly costs are estimated proportionally; cards retain the original P2 hour-based period cutoff.
-
-See [P4 acceptance](P4-ACCEPTANCE.md).
+Values and costs are estimates, not a supplier bill. The existing meter and its statistics are never modified. Independent project, not affiliated with any network operator or Home Assistant.

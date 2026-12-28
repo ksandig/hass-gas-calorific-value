@@ -15,7 +15,7 @@ import aiohttp
 from openpyxl import load_workbook
 
 from ..models import calorific_value, normalize_malo, valid_month
-from . import MonthlyValues, ProviderError, UnknownIdentifier
+from . import MonthlyValues, ProviderError, ProviderUnavailable, UnknownIdentifier
 
 URL = "https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung"
 HOST = "www.mitnetz-gas.de"
@@ -197,6 +197,8 @@ class MitnetzProvider:
             async with self._session.get(
                 url, timeout=aiohttp.ClientTimeout(total=45), allow_redirects=False
             ) as response:
+                if response.status in (429, 502, 503, 504):
+                    raise ProviderUnavailable("Provider temporarily unavailable")
                 if response.status != 200:
                     raise ProviderError(f"Provider HTTP {response.status}")
                 data = bytearray()
@@ -205,8 +207,12 @@ class MitnetzProvider:
                     if len(data) > MAX_DOWNLOAD:
                         raise ProviderError("Publication too large")
                 return bytes(data)
-        except (aiohttp.ClientError, asyncio.TimeoutError):
-            raise ProviderError("Provider connection failed") from None
+        except aiohttp.ClientSSLError:
+            raise ProviderError("Invalid provider TLS connection") from None
+        except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
+            raise ProviderUnavailable("Provider connection failed") from None
+        except aiohttp.ClientError:
+            raise ProviderError("Invalid provider response") from None
 
     async def fetch(self, start: str, end: str) -> dict[str, float]:
         if not valid_month(start) or not valid_month(end) or start > end:
@@ -231,6 +237,9 @@ class MitnetzProvider:
                 # months and retry publications on the next normal poll.
                 try:
                     document = await self._download(link)
+                except ProviderUnavailable:
+                    result.failed_months[month] = "temporarily_unavailable"
+                    continue
                 except ProviderError:
                     result.failed_months[month] = "download_failed"
                     continue

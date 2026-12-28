@@ -1,0 +1,40 @@
+name: Network operator / Netzbetreiber
+description: Suggest an official source of monthly gas calorific values.
+title: "[Provider]: "
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Network operator / Netzbetreiber
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Official publication URL
+    validations:
+      required: true
+  - type: dropdown
+    id: identifier
+    attributes:
+      label: Required identifier (do not enter its actual value)
+      options:
+        - None
+        - Region / district
+        - MaLo
+        - MeLo
+        - Other / unknown
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Data format, historical coverage and additional information
+      description: No real IDs, addresses, bills, credentials or private data. If a valid ID is required, offer to test locally.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I have not included private customer data.
+          required: true

@@ -67,3 +67,11 @@ Provider and tariff dropdowns were requested for the v0.4.1 corrective
 package; visual verification after installation is still required.
 Examples use guarded template lookups and retain the accepted styling.
 No production installation, release or catalog submission authorized yet.
+
+## v0.4.1 live retest — 28 December 2026
+
+- Tariff edit/delete selection dropdowns accepted by the user.
+- At the real Monday/day boundary, the robust example displayed a dash rather
+  than an empty card before completed-hour data existed.
+- Actual month/year rollover, physical meter replacement and publication
+  correction remain opportunities for observation; synthetic cases are tested.

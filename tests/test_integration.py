@@ -1,5 +1,6 @@
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_SOURCE
 from homeassistant.data_entry_flow import FlowResultType
@@ -11,7 +12,11 @@ from custom_components.gas_calorific_value.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.gas_calorific_value.models import month_key
-from custom_components.gas_calorific_value.providers import ProviderError
+from custom_components.gas_calorific_value.providers import (
+    ProviderError,
+    ProviderUnavailable,
+    UnknownIdentifier,
+)
 
 ID = "DE" + "0" * 31
 
@@ -583,7 +588,15 @@ async def test_provider_selector_dropdown(hass):
     )
     fields = {str(k): v for k, v in result["data_schema"].schema.items()}
     assert fields["provider"].config["mode"] == "dropdown"
-    assert fields["provider"].config["custom_value"] is False
+    assert fields["provider"].config["custom_value"] is True
+    assert {option["label"] for option in fields["provider"].config["options"]} >= {
+        "inetz GmbH",
+        "MITNETZ GAS",
+    }
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Search", "provider": "not-a-provider"}
+    )
+    assert result["errors"] == {"provider": "invalid_provider"}
 
 
 async def test_mitnetz_all_individual_months_failed_during_setup(hass):
@@ -610,3 +623,91 @@ async def test_mitnetz_all_individual_months_failed_during_setup(hass):
             },
         )
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+@pytest.mark.parametrize(
+    "error,fallback,expected",
+    [
+        (ProviderError("invalid response"), "11", {"base": "cannot_connect"}),
+        (
+            UnknownIdentifier("unknown"),
+            "11",
+            {"metering_location_id": "unknown_identifier"},
+        ),
+        (ProviderUnavailable("offline"), "", {"base": "cannot_connect"}),
+    ],
+)
+async def test_initial_fallback_does_not_bypass_validation(
+    hass, error, fallback, expected
+):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Offline", "provider": "inetz"}
+    )
+    with patch(
+        "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
+        new=AsyncMock(side_effect=error),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                "metering_location_id": ID,
+                "fallback_calorific_value": fallback,
+                "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
+            },
+        )
+    assert result["errors"] == expected
+
+
+async def test_initial_temporary_failure_confirm_and_recover(hass):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={CONF_SOURCE: config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": "Offline", "provider": "inetz"}
+    )
+    with patch(
+        "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
+        new=AsyncMock(side_effect=ProviderUnavailable("offline")),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                "metering_location_id": ID,
+                "fallback_calorific_value": "11",
+                "volume_correction_factor": "0.9",
+                "energy_conversion_enabled": False,
+            },
+        )
+        assert result["step_id"] == "fallback_confirm"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+        assert result["type"] == FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        entry = result["result"]
+        assert entry.runtime_data.data.status == "manual_fallback"
+        assert entry.runtime_data.data.last_success is None
+    with patch(
+        "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
+        new=AsyncMock(side_effect=UnknownIdentifier("unknown")),
+    ):
+        await entry.runtime_data.async_refresh()
+        assert not entry.runtime_data.last_update_success
+    with patch(
+        "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
+        new=AsyncMock(side_effect=ProviderUnavailable("offline")),
+    ):
+        await entry.runtime_data.async_refresh()
+        assert not entry.runtime_data.last_update_success
+    previous = month_key(dt_util.now().date(), -1)
+    with patch(
+        "custom_components.gas_calorific_value.providers.inetz.InetzProvider.fetch",
+        new=AsyncMock(return_value={previous: 11.5}),
+    ):
+        await entry.runtime_data.async_refresh()
+        assert entry.runtime_data.data.status == "provisional"
+        assert entry.runtime_data.data.value == 11.5
+        assert entry.runtime_data.data.last_success is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)

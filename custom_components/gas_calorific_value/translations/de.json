@@ -40,6 +40,10 @@
           "energy_conversion_enabled": "Gasverbrauch in kWh umrechnen",
           "market_location_id": "Marktlokations-ID (11 Ziffern)"
         }
+      },
+      "fallback_confirm": {
+        "title": "Mit Ersatzbrennwert einrichten?",
+        "description": "Der Netzbetreiber ist vorübergehend nicht erreichbar. Die Kennung kann noch nicht überprüft werden. Alle mit dem Ersatzbrennwert berechneten Energiewerte sind geschätzt. Sobald veröffentlichte Werte verfügbar sind, werden diese verwendet. Bitte bestätigen oder abbrechen."
       }
     },
     "error": {
@@ -49,7 +53,8 @@
       "no_data": "Keine Monatswerte verfügbar.",
       "meter_required": "Bitte einen Gaszähler auswählen oder die Energieumrechnung deaktivieren.",
       "invalid_malo": "11 Ziffern erforderlich.",
-      "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden."
+      "unknown_identifier": "Kennung nicht in der veröffentlichten Zuordnung gefunden.",
+      "invalid_provider": "Bitte einen Netzbetreiber aus der Liste auswählen."
     },
     "abort": {
       "already_configured": "Lokation bereits konfiguriert."

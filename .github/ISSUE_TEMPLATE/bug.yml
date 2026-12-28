@@ -1,0 +1,21 @@
+name: Bug report / Fehlerbericht
+description: Report a reproducible problem.
+title: "[Bug]: "
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: GCV and Home Assistant versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics / logs (optional)
+      description: Check for customer IDs, addresses, credentials and private information before sharing.

@@ -82,3 +82,12 @@ https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwert
   confirm no failed/missing months and unchanged inetz values. Test dropdown
   appearance/filtering. Full independent comparison of remaining XLSX files
   and live failure/recovery are not yet completed.
+
+## v0.4.1 live retest — 28 December 2026
+
+- P3-H04 PASS: 24/24 cached months (202412–202611), including 202502 = 11.545.
+- Diagnostics: no failed months, failure reasons, failed ranges or missing months.
+- Existing inetz entry and sensors confirmed working. Provider dropdown worked,
+  with a request for a dedicated substring-search input (P5).
+- Independent original-file comparisons confirmed for 3/24 months; the other
+  21 independent comparisons and real failure/recovery are still pending.

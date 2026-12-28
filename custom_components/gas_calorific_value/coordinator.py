@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import BACKFILL_MONTHS, CONF_METER, DOMAIN, HISTORY_MONTHS
 from .models import Snapshot, calorific_value, month_key, select_snapshot, valid_month
-from .providers import MonthlyValues, Provider, ProviderError
+from .providers import MonthlyValues, Provider, ProviderError, UnknownIdentifier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +46,7 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
         self._store = cache_store(hass, entry.entry_id)
         self._history: dict[str, float] = {}
         self._last_success: datetime | None = None
+        self._identifier_rejected = False
         self.failed_months: dict[str, str] = {}
         self.failed_ranges: list[tuple[str, str]] = []
         self.missing_months: set[str] = set()
@@ -54,6 +55,7 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
         raw = await self._store.async_load()
         if not isinstance(raw, dict):
             return
+        self._identifier_rejected = raw.get("identifier_rejected") is True
         values = raw.get("history")
         if isinstance(values, dict):
             for month, value in values.items():
@@ -90,9 +92,18 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
             )
         fresh: dict[str, float] = {}
         recent_failed = False
+        unknown_identifier = False
         for index, (start, end) in enumerate(ranges):
             try:
                 values = await self._provider.fetch(start, end)
+            except UnknownIdentifier:
+                # An explicit rejection must not be masked by a fallback.
+                unknown_identifier = True
+                self.failed_ranges.append((start, end))
+                if index == 0:
+                    recent_failed = True
+                    break
+                continue
             except ProviderError:
                 # A catalog/range failure is not proof that each month is bad.
                 # Never expose raw exceptions, URLs or response bodies.
@@ -105,13 +116,22 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
             if index == 0:
                 recent_failed = not values or end in self.failed_months
             fresh.update(values)
+        previously_rejected = self._identifier_rejected
+        if unknown_identifier:
+            self._identifier_rejected = True
+        elif fresh:
+            self._identifier_rejected = False
         if fresh:
             self._history.update(fresh)
             self._last_success = dt_util.utcnow()
+        if fresh or previously_rejected != self._identifier_rejected:
             await self._store.async_save(
                 {
                     "history": self._history,
-                    "last_success": self._last_success.isoformat(),
+                    "last_success": (
+                        self._last_success.isoformat() if self._last_success else None
+                    ),
+                    "identifier_rejected": self._identifier_rejected,
                 }
             )
         self.missing_months = {
@@ -122,7 +142,7 @@ class GasCoordinator(DataUpdateCoordinator[Snapshot]):
             today,
             self._last_success,
             failed=recent_failed,
-            fallback=self._fallback,
+            fallback=None if self._identifier_rejected else self._fallback,
         )
         if snapshot is None:
             raise UpdateFailed("No published or fallback calorific value available")

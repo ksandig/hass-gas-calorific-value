@@ -7,6 +7,10 @@ class ProviderError(Exception):
     """Sanitized provider failure. Never include request URLs or response bodies."""
 
 
+class ProviderUnavailable(ProviderError):
+    """Temporary transport or service failure; identity may be unverified."""
+
+
 class UnknownIdentifier(ProviderError):
     """A valid identifier is absent from the published mapping."""
 

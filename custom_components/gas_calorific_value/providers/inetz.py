@@ -9,7 +9,7 @@ from typing import Any
 import aiohttp
 
 from ..models import calorific_value, normalize_melo, valid_month
-from . import ProviderError
+from . import ProviderError, ProviderUnavailable
 
 URL = "https://www.inetz.de/api/brennwert"
 NO_DATA = "keine brennwerte im zeitraum vorhanden"
@@ -64,6 +64,8 @@ class InetzProvider:
                 timeout=aiohttp.ClientTimeout(total=15),
                 allow_redirects=False,
             ) as response:
+                if response.status in (429, 502, 503, 504):
+                    raise ProviderUnavailable("Provider temporarily unavailable")
                 # Observed inetz 500 for an empty publication period. Inspect only
                 # the known marker; the raw body may contain the customer's ID.
                 try:
@@ -82,5 +84,9 @@ class InetzProvider:
                         return {}
                     raise ProviderError(f"Provider HTTP {response.status}")
                 return parse_response(payload, self._identifier, start, end)
-        except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError):
-            raise ProviderError("Provider connection failed") from None
+        except aiohttp.ClientSSLError:
+            raise ProviderError("Invalid provider TLS connection") from None
+        except (aiohttp.ClientConnectionError, asyncio.TimeoutError):
+            raise ProviderUnavailable("Provider connection failed") from None
+        except (aiohttp.ClientError, json.JSONDecodeError):
+            raise ProviderError("Invalid provider response") from None

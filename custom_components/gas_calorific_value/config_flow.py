@@ -33,7 +33,12 @@ from .const import (
     PROVIDER_MANUAL,
 )
 from .models import calorific_value, correction_factor, month_key
-from .providers import MonthlyValues, ProviderError, UnknownIdentifier
+from .providers import (
+    MonthlyValues,
+    ProviderError,
+    ProviderUnavailable,
+    UnknownIdentifier,
+)
 from .providers.registry import PROVIDERS, create_provider
 from .tariffs import Tariff, TariffBook, TariffError
 
@@ -102,28 +107,45 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
+        errors = {}
+        name = "Gas Calorific Value"
+        manual_label = "Manuell" if self.hass.config.language == "de" else "Manual"
         if user_input is not None:
-            self._provider = user_input[CONF_PROVIDER]
-            self._name = user_input[NAME].strip() or "Gas Calorific Value"
-            if self._provider == PROVIDER_INETZ:
-                return await self.async_step_inetz()
-            if self._provider == PROVIDER_MANUAL:
-                return await self.async_step_manual()
-            return await self.async_step_remote()
+            name = user_input[NAME]
+            provider = user_input[CONF_PROVIDER]
+            # HA's searchable custom-value combobox accepts arbitrary input;
+            # only registered provider IDs can reach the configuration steps.
+            if provider not in (*PROVIDERS, PROVIDER_MANUAL):
+                errors[CONF_PROVIDER] = "invalid_provider"
+            else:
+                self._provider = provider
+                self._name = name.strip() or "Gas Calorific Value"
+                if provider == PROVIDER_INETZ:
+                    return await self.async_step_inetz()
+                if provider == PROVIDER_MANUAL:
+                    return await self.async_step_manual()
+                return await self.async_step_remote()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(NAME, default="Gas Calorific Value"): str,
+                    vol.Required(NAME, default=name): str,
                     vol.Required(CONF_PROVIDER, default=PROVIDER_INETZ): SelectSelector(
                         SelectSelectorConfig(
-                            options=[*PROVIDERS, PROVIDER_MANUAL],
+                            options=[
+                                {"value": key, "label": spec.display_name}
+                                for key, spec in PROVIDERS.items()
+                            ]
+                            + [{"value": PROVIDER_MANUAL, "label": manual_label}],
                             translation_key="provider",
                             mode=SelectSelectorMode.DROPDOWN,
+                            sort=True,
+                            custom_value=True,
                         )
                     ),
                 }
             ),
+            errors=errors,
         )
 
     async def async_step_inetz(self, user_input=None):
@@ -148,11 +170,20 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(f"{provider}:{hashed}")
                 self._abort_if_unique_id_configured()
                 today = dt_util.now().date()
+                unavailable = False
                 try:
                     data = await create_provider(
                         provider, async_get_clientsession(self.hass), identifier
                     ).fetch(month_key(today, -3), month_key(today, -1))
                     if not data:
+                        unavailable = (
+                            isinstance(data, MonthlyValues)
+                            and bool(data.failed_months)
+                            and all(
+                                reason == "temporarily_unavailable"
+                                for reason in data.failed_months.values()
+                            )
+                        )
                         errors["base"] = (
                             "cannot_connect"
                             if isinstance(data, MonthlyValues) and data.failed_months
@@ -160,8 +191,15 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         )
                 except UnknownIdentifier:
                     errors[field] = "unknown_identifier"
+                except ProviderUnavailable:
+                    unavailable = True
+                    errors["base"] = "cannot_connect"
                 except ProviderError:
                     errors["base"] = "cannot_connect"
+                if unavailable and CONF_FALLBACK in options:
+                    self._fallback_data = {CONF_PROVIDER: provider, field: identifier}
+                    self._fallback_options = options
+                    return await self.async_step_fallback_confirm()
                 if not errors:
                     return self.async_create_entry(
                         title=self._name,
@@ -182,6 +220,20 @@ class GasConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+        )
+
+    async def async_step_fallback_confirm(self, user_input=None):
+        """Require explicit consent when live identity validation is unavailable."""
+        if user_input is not None:
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=self._name,
+                data=self._fallback_data,
+                options=self._fallback_options,
+            )
+        return self.async_show_form(
+            step_id="fallback_confirm",
+            data_schema=vol.Schema({}),
         )
 
     async def async_step_manual(self, user_input=None):

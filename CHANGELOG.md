@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.4.2 — Unreleased (P5)
+- Searchable network-operator selector with readable names and strict provider validation.
+- Explicit confirmation for initial fallback during temporary service outages; do not bypass unknown identifiers or invalid responses.
+- Locally packaged integration icon, compact DE/EN landing pages, full dashboard example and HACS/Hassfest validation.
+- Issue forms for new operators, features and bugs.
+
+## 0.4.1 — Development (P3/P4)
+- MITNETZ: accept empty trailing workbook columns and isolate failed monthly publications.
+- Improved history diagnostics, tariff selectors and robust dashboard templates.
+
+## 0.4.0 — Development (P4)
+- Date-based, editable historical and future tariffs and consumption costs.
+
+## Earlier development (P1–P3)
+- inetz and manual configuration, local cache, optional energy conversion, MITNETZ adapter and monthly history.

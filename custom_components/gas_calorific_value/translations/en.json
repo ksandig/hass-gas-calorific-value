@@ -40,6 +40,10 @@
           "energy_conversion_enabled": "Convert gas consumption to kWh",
           "market_location_id": "Market location ID (11 digits)"
         }
+      },
+      "fallback_confirm": {
+        "title": "Set up with fallback calorific value?",
+        "description": "The network operator is temporarily unavailable. The identifier cannot yet be verified. Energy calculated with the fallback is estimated. Published values will be used when available. Confirm or cancel."
       }
     },
     "error": {
@@ -49,7 +53,8 @@
       "no_data": "No monthly values available.",
       "meter_required": "Select a gas meter or disable energy conversion.",
       "invalid_malo": "11 digits required.",
-      "unknown_identifier": "Identifier not found in the published mapping."
+      "unknown_identifier": "Identifier not found in the published mapping.",
+      "invalid_provider": "Select a network operator from the list."
     },
     "abort": {
       "already_configured": "Location already configured."

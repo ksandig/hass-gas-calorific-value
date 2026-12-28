@@ -44,6 +44,9 @@ PERIODS = (
 )
 def test_dashboard_examples(filename, period, currency):
     cards = yaml.safe_load(filename.read_text())["cards"]
+    if filename.name == "dashboard-full-de.yaml":
+        assert len(cards) == 9
+        cards = cards[1:]
     assert len(cards) == 8
 
     def state_attr(_entity, attr):
@@ -66,9 +69,44 @@ def test_dashboard_examples(filename, period, currency):
             assert "—" in result
         elif period["m3"] == 0:
             assert "0,00" in result
-        if filename.name == "dashboard-markdown-costs-de.yaml":
+        if filename.name in (
+            "dashboard-markdown-costs-de.yaml",
+            "dashboard-full-de.yaml",
+        ):
             assert card["grid_options"] == {"columns": 6, "rows": 2}
             if currency == "USD":
                 assert "≈ 2,64" in result and "USD" in result and " *" in result
             elif not isinstance(period, dict) or period.get("cost") is None:
                 assert "—<small> €" in result
+
+
+@pytest.mark.parametrize(
+    "value,black,red",
+    [
+        (0, "00000", "00"),
+        (103.1, "00103", "10"),
+        (123456.78, "123456", "78"),
+        ("unavailable", "", ""),
+        ("unknown", "", ""),
+        (-1, "", ""),
+    ],
+)
+def test_nostalgic_meter(value, black, red):
+    card = yaml.safe_load((EXAMPLES / "dashboard-full-de.yaml").read_text())["cards"][0]
+    env = Environment(undefined=StrictUndefined)
+
+    def ha_float(value, default=None):
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            return default
+
+    env.filters["float"] = ha_float
+    result = env.from_string(card["content"]).render(states=lambda _: value)
+    import re
+
+    assert "".join(re.findall(r'class="meter-digit">(\d)', result)) == black
+    assert "".join(re.findall(r'class="meter-digit meter-decimal">(\d)', result)) == red
+    assert "m³" in result
+    if not black:
+        assert "—" in result

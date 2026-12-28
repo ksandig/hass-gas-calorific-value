@@ -1,9 +1,13 @@
 import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
+import aiohttp
 import pytest
 
-from custom_components.gas_calorific_value.providers import ProviderError
+from custom_components.gas_calorific_value.providers import (
+    ProviderError,
+    ProviderUnavailable,
+)
 from custom_components.gas_calorific_value.providers.inetz import (
     URL,
     InetzProvider,
@@ -94,12 +98,27 @@ async def test_http_failure_redacted():
     session = mock_session(500, {"message": ID + " something else"})
     with pytest.raises(ProviderError) as err:
         await InetzProvider(session, ID).fetch(START, END)
+    assert not isinstance(err.value, ProviderUnavailable)
     assert ID not in str(err.value)
 
 
 async def test_timeout_redacted():
     session = MagicMock()
     session.get.side_effect = asyncio.TimeoutError(ID)
-    with pytest.raises(ProviderError) as err:
+    with pytest.raises(ProviderUnavailable) as err:
         await InetzProvider(session, ID).fetch(START, END)
     assert ID not in str(err.value)
+
+
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+async def test_temporary_http_failure(status):
+    with pytest.raises(ProviderUnavailable):
+        await InetzProvider(mock_session(status, {}), ID).fetch(START, END)
+
+
+async def test_tls_failure_not_temporary():
+    session = MagicMock()
+    session.get.side_effect = aiohttp.ClientSSLError(None, OSError("TLS"))
+    with pytest.raises(ProviderError) as err:
+        await InetzProvider(session, ID).fetch(START, END)
+    assert not isinstance(err.value, ProviderUnavailable)

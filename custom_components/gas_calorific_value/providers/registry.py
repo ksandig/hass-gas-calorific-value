@@ -24,14 +24,15 @@ class ProviderSpec:
     normalize: Callable[[str], str]
     invalid_error: str
     factory: Callable[[ClientSession, str], Provider]
+    display_name: str
 
 
 PROVIDERS = {
     PROVIDER_INETZ: ProviderSpec(
-        CONF_MELO, normalize_melo, "invalid_identifier", InetzProvider
+        CONF_MELO, normalize_melo, "invalid_identifier", InetzProvider, "inetz GmbH"
     ),
     PROVIDER_MITNETZ: ProviderSpec(
-        CONF_MALO, normalize_malo, "invalid_malo", MitnetzProvider
+        CONF_MALO, normalize_malo, "invalid_malo", MitnetzProvider, "MITNETZ GAS"
     ),
 }
 
