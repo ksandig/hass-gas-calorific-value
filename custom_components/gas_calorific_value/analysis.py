@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_left
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 from typing import AbstractSet, Mapping
@@ -11,6 +12,18 @@ from .energy import HOUR
 from .tariffs import TariffBook
 
 MAX_PERIOD_DAYS = 366 * 5
+
+
+@dataclass(frozen=True)
+class AnalysisIndex:
+    """Sorted timestamps reused within a single immutable ledger query."""
+
+    samples: tuple[int, ...]
+    totals: tuple[int, ...]
+
+    @classmethod
+    def build(cls, samples, totals):
+        return cls(tuple(sorted(samples)), tuple(sorted(totals)))
 
 
 def analyze_period(
@@ -22,6 +35,8 @@ def analyze_period(
     now: datetime,
     timezone: tzinfo,
     tariffs: TariffBook | None = None,
+    *,
+    index: AnalysisIndex | None = None,
 ) -> dict:
     """Summarize inclusive local dates using completed UTC recorder hours.
 
@@ -48,8 +63,9 @@ def analyze_period(
     end = max(begin, min(requested_end, int(now.timestamp() // HOUR) * HOUR))
     expected = end - begin
 
-    sample_stamps = sorted(samples)
-    stamps = sorted(totals)
+    index = index if index is not None else AnalysisIndex.build(samples, totals)
+    sample_stamps = index.samples
+    stamps = index.totals
 
     def volume(stamp):
         index = bisect_left(sample_stamps, stamp)

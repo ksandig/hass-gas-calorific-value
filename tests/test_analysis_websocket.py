@@ -26,11 +26,13 @@ from custom_components.gas_calorific_value.analysis import analyze_period
 from custom_components.gas_calorific_value.const import DOMAIN
 from custom_components.gas_calorific_value.energy import HOUR
 from custom_components.gas_calorific_value.invoice import compare_invoice
+from custom_components.gas_calorific_value.series import analyze_series
 from custom_components.gas_calorific_value.websocket import (
     BILLING_COMMAND,
     INVOICE_COMMAND,
     LIST_COMMAND,
     QUERY_COMMAND,
+    SERIES_COMMAND,
 )
 
 METER = "sensor.analysis_test_meter"
@@ -101,6 +103,10 @@ def _query(entry, day):
         "from": day.isoformat(),
         "to": day.isoformat(),
     }
+
+
+def _series_query(entry, day):
+    return {**_query(entry, day), "type": SERIES_COMMAND, "interval": "day"}
 
 
 def _invoice_query(entry, day, **invoice):
@@ -187,6 +193,7 @@ async def test_read_only_user_allowed(
         _query(entry, day),
         _invoice_query(entry, day),
         {**_query(entry, day), "type": BILLING_COMMAND},
+        _series_query(entry, day),
     ):
         response = await _send(client, msg)
         assert response["success"]
@@ -312,7 +319,7 @@ async def test_parallel_queries_refresh_and_busy(
     calls = []
 
     async def delayed(function, *args):
-        if function in (analyze_period, compare_invoice):
+        if function in (analyze_period, compare_invoice, analyze_series):
             calls.append(args[0])
             if len(calls) == 2:
                 started.set()
@@ -325,7 +332,7 @@ async def test_parallel_queries_refresh_and_busy(
         await clients[0].send_json_auto_id(_query(entry, day))
         await clients[1].send_json_auto_id(_invoice_query(entry, day, m3=hours))
         await asyncio.wait_for(started.wait(), timeout=5)
-        busy = await _send(clients[2], _invoice_query(entry, day))
+        busy = await _send(clients[2], _series_query(entry, day))
         assert busy["error"]["code"] == "analysis_busy"
         await energy.async_refresh()
         assert energy.analysis_ledger is not original
@@ -403,6 +410,7 @@ async def test_regular_user_allowed_and_entity_permissions(
         _query(entry, day),
         _invoice_query(entry, day),
         {**_query(entry, day), "type": BILLING_COMMAND},
+        _series_query(entry, day),
     ):
         assert (await _send(client, msg))["success"]
     # Existing HA entity permissions, not a GCV-specific role.
@@ -412,6 +420,7 @@ async def test_regular_user_allowed_and_entity_permissions(
         _query(entry, day),
         _invoice_query(entry, day),
         {**_query(entry, day), "type": BILLING_COMMAND},
+        _series_query(entry, day),
     ):
         denied = await _send(client, msg)
         assert denied["error"]["code"] == "not_found"
@@ -425,6 +434,7 @@ async def test_regular_user_allowed_and_entity_permissions(
     assert (await _send(client, {**_query(entry, day), "type": BILLING_COMMAND}))[
         "success"
     ]
+    assert (await _send(client, _series_query(entry, day)))["success"]
     assert len((await _send(client, {"type": LIST_COMMAND}))["result"]["entries"]) == 1
     await client.close()
 
@@ -701,3 +711,99 @@ async def test_bad_stored_billing_terms_do_not_break_legacy_conversion(
     assert result["period"]["kwh"] == hours * 9
     assert result["gross"]["total"] is None
     await client.close()
+
+
+async def test_series_read_only_and_validation(
+    hass, hass_ws_client, recorder_mock, meter_entry
+):
+    entry, day, hours, start, finish = meter_entry
+    energy = entry.runtime_data.energy
+    ledger = energy.analysis_ledger
+    options = dict(entry.options)
+
+    async def read():
+        return await recorder_mock.async_add_executor_job(
+            statistics_during_period,
+            hass,
+            start - timedelta(hours=1),
+            finish,
+            {METER, energy.target},
+            "hour",
+            None,
+            {"sum"},
+        )
+
+    original = await read()
+    client = await hass_ws_client()
+    query = _series_query(entry, day)
+    try:
+        previous = (day - timedelta(days=1)).isoformat()
+        with (
+            patch.object(energy, "async_refresh", new=AsyncMock()) as refresh,
+            patch.object(energy.store, "async_save", new=AsyncMock()) as save,
+            patch(
+                "custom_components.gas_calorific_value.energy.async_add_external_statistics"
+            ) as write,
+        ):
+            response = await _send(
+                client, {**query, "comparison": {"from": previous, "to": previous}}
+            )
+            refresh.assert_not_called()
+            save.assert_not_called()
+            write.assert_not_called()
+        assert response["success"]
+        result = response["result"]
+        assert not result["stale"] and METER not in str(result)
+        series = result["series"]
+        assert series["primary"]["points"][0]["period"]["m3"] == hours
+        assert series["reference"]["summary"]["period"]["m3"] is None
+        assert series["comparison"]["m3"]["difference"] is None
+        assert (
+            await read() == original
+            and entry.options == options
+            and energy.analysis_ledger is ledger
+        )
+        for changes, code in (
+            ({"interval": "hour"}, "invalid_format"),
+            ({"comparison": {"from": previous}}, "invalid_format"),
+            (
+                {"comparison": {"from": previous, "to": previous, "extra": True}},
+                "invalid_format",
+            ),
+            (
+                {"comparison": {"from": "2026-02-30", "to": previous}},
+                "invalid_date_range",
+            ),
+            ({"from": (day - timedelta(days=400)).isoformat()}, "invalid_date_range"),
+        ):
+            assert (await _send(client, {**query, **changes}))["error"]["code"] == code
+        energy.status = "error"
+        assert (await _send(client, query))["result"]["stale"]
+    finally:
+        await client.close()
+
+
+async def test_inflight_series_rejected_after_reload(
+    hass, hass_ws_client, meter_entry, monkeypatch
+):
+    entry, day, *_ = meter_entry
+    executor = hass.async_add_executor_job
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def delayed(function, *args):
+        if function is analyze_series:
+            started.set()
+            await release.wait()
+        return await executor(function, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", delayed)
+    client = await hass_ws_client()
+    try:
+        await client.send_json_auto_id(_series_query(entry, day))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        release.set()
+        assert (await client.receive_json())["error"]["code"] == "analysis_unavailable"
+    finally:
+        release.set()
+        await client.close()

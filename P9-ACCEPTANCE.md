@@ -350,3 +350,75 @@ tests verify old costs and source/owned statistics remain unchanged,
 read-only users and existing entity permissions work, invalid stored
 billing terms degrade safely, and monetary invoice comparison works.
 Practical HA-Test and dashboard presentation remain release gates.
+
+## P9.5 — Chart data and comparative periods (implemented backend)
+
+The read-only `gas_calorific_value/analysis/series` WebSocket command returns
+chart-ready calendar buckets and an optional independent comparison range
+from **one** captured ledger generation and clock. No statistics, provider
+requests, configuration changes, new sensor, or custom permission are
+introduced. The existing standard dashboard remains unchanged.
+
+Example request (synthetic dates):
+
+```json
+{
+  "type": "gas_calorific_value/analysis/series",
+  "entry_id": "<configured entry id>",
+  "from": "2025-10-01",
+  "to": "2026-09-30",
+  "interval": "month",
+  "comparison": {"from": "2024-10-01", "to": "2025-09-30"}
+}
+```
+
+Intervals are `day`, `week` (Monday-Sunday), `month`, `year`, in the captured
+HA timezone. First and last buckets are clipped to the selected inclusive
+local dates. Current-day data includes only completed UTC recorder hours;
+DST and fractional-hour zone boundaries follow P9.1. Both ranges must satisfy
+the existing 1830-day limit. At most 400 buckets **combined** are allowed;
+choose a coarser interval for long ranges. Excess buckets, invalid dates,
+future dates and reversed ranges return `invalid_date_range`; unsupported
+intervals or invalid object shape return `invalid_format`.
+
+Response has the existing P9.2 generation metadata and `series` with
+`interval`, `primary`, `reference` (null if not requested), and `comparison`
+(null if not requested). Each selected range returns `calendar_days`, an
+independently calculated `summary`, and chronological `points`. Summary and
+points have the P9.4 billing response fields except verbose `segments` and
+`work_tariffs`. In particular `period` includes dates, coverage seconds,
+volume/energy/raw work cost, known subtotals, and quality flags. `gross`,
+`net` and `vat` contain strict and known work/base/total amounts. Null means
+unavailable, not zero; estimated and partial flags remain explicit. Do not
+sum rounded chart points for invoice totals; use the independently calculated
+summary. No data are extrapolated or inferred from the reference period.
+
+The comparison reports primary minus reference and percentage relative to
+reference for volume, energy, net total and gross total. Zero reference
+suppresses percentage only. Each metric requires strict values on both sides,
+equal requested calendar-day count and finished calendar dates. Unequal
+periods can still be displayed side by side, but deviation is null. DST can
+produce unequal elapsed seconds even for equal calendar-day counts; both
+`equal_calendar_days`, `equal_elapsed_seconds` and `complete_calendar_periods`
+are returned. Estimated comparisons carry an `estimated` flag. Legacy raw
+work cost is exposed for plots but not compared monetarily: the entered price
+basis may have changed. Net/gross totals require explicitly configured billing
+terms. This is not a forecast or a weather-normalized comparison. Reference
+points keep their own actual calendar dates; clients must not silently align
+unequal buckets by index.
+
+Sorted timestamp indexes are built once per series request and reused by
+period/billing calculations, including terms segments. The existing API
+authorization, lifecycle checks, executor and shared two-request limit apply.
+No per-point recorder queries or persistent cache are introduced.
+
+### P9.5 acceptance
+
+Automated tests cover all intervals, clipping, tariff changes, DST, partial
+and missing data, zero versus null, unfinished days, estimates, mismatched
+period lengths, zero-denominator comparisons, no terms/tariffs, range/bucket
+limits and immutable inputs. Real HA WebSocket tests check response shape,
+read-only behavior, normal/read-only users, entity permissions, stale data,
+shared concurrency, reload guard and unchanged source/owned statistics.
+The visual charts, diagnostic UX and packaged dashboard are subsequent P9
+work; no beta or change to stable release at this phase.

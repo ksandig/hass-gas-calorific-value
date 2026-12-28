@@ -6,7 +6,7 @@ import calendar
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
-from .analysis import analyze_period
+from .analysis import AnalysisIndex, analyze_period
 
 ZERO = Decimal(0)
 
@@ -70,11 +70,16 @@ def analyze_billing(
     currency=None,
     *,
     measured=None,
+    index=None,
 ):
     """Compute accrued costs, never predict future consumption or assume tax."""
 
+    index = index if index is not None else AnalysisIndex.build(samples, totals)
+
     def measure(a, b):
-        return analyze_period(samples, totals, quality, a, b, now, timezone, tariffs)
+        return analyze_period(
+            samples, totals, quality, a, b, now, timezone, tariffs, index=index
+        )
 
     period = measured if measured is not None else measure(first, last)
     expected = period["expected_seconds"]

@@ -19,6 +19,7 @@ from .billing import analyze_billing
 from .const import DOMAIN
 from .energy import HOUR, AnalysisLedger, EnergyHistory
 from .invoice import Invoice, InvoiceError, compare_invoice
+from .series import INTERVALS, analyze_series
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ LIST_COMMAND = f"{DOMAIN}/analysis/entries"
 QUERY_COMMAND = f"{DOMAIN}/analysis/period"
 INVOICE_COMMAND = f"{DOMAIN}/analysis/invoice"
 BILLING_COMMAND = f"{DOMAIN}/analysis/billing"
+SERIES_COMMAND = f"{DOMAIN}/analysis/series"
 LIMIT_KEY = f"{DOMAIN}.analysis_limit"
 READY_STATES = frozenset({"ready", "estimated", "partial"})
 _DATE = vol.All(
@@ -41,6 +43,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_period)
     websocket_api.async_register_command(hass, websocket_invoice)
     websocket_api.async_register_command(hass, websocket_billing)
+    websocket_api.async_register_command(hass, websocket_series)
 
 
 def _energy(entry: ConfigEntry | None) -> EnergyHistory | None:
@@ -154,6 +157,25 @@ async def websocket_billing(hass, connection, msg):
     await _async_analysis(hass, connection, msg, kind="billing")
 
 
+@websocket_api.websocket_command(
+    {
+        "type": SERIES_COMMAND,
+        vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("from"): _DATE,
+        vol.Required("to"): _DATE,
+        vol.Required("interval"): vol.In(INTERVALS),
+        vol.Optional("comparison"): {
+            vol.Required("from"): _DATE,
+            vol.Required("to"): _DATE,
+        },
+    }
+)
+@websocket_api.async_response
+async def websocket_series(hass, connection, msg):
+    """Return bounded chart points and optional independently dated comparison."""
+    await _async_analysis(hass, connection, msg, kind="series")
+
+
 async def _async_analysis(hass, connection, msg, *, kind: str):
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     energy = _energy(entry)
@@ -171,6 +193,18 @@ async def _async_analysis(hass, connection, msg, *, kind: str):
         else:
             function = analyze_billing if kind == "billing" else analyze_period
             args = (date.fromisoformat(msg["from"]), date.fromisoformat(msg["to"]))
+            if kind == "series":
+                function = analyze_series
+                reference = msg.get("comparison")
+                args += (
+                    msg["interval"],
+                    (
+                        date.fromisoformat(reference["from"]),
+                        date.fromisoformat(reference["to"]),
+                    )
+                    if reference is not None
+                    else None,
+                )
     except InvoiceError as err:
         connection.send_error(msg["id"], "invalid_invoice", str(err))
         return
