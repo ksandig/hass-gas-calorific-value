@@ -101,6 +101,14 @@ Metadata testing verifies installed versions satisfy both constraints.
 
 ## P7.3 — Publication gate
 
+P7.1 correction `8c84155b02531ca451bf88f7f3451ad0cdae1baa` passed both HA
+matrix jobs, HACS validation and Hassfest without ignores and was fast-forwarded
+to main. P7.2 practical regression of that exact code still needs confirmation.
+The first public release is prepared using the existing manifest version
+0.5.0; bilingual release notes are in [docs/release-notes-0.5.0.md](docs/release-notes-0.5.0.md).
+Release preparation is documentation-only; no tag or publication has occurred.
+
+
 After P7.2 passes and explicit project-lead release authorization:
 - Confirm clean main and both HA matrix jobs plus HACS/Hassfest on exact
   release commit; no validation ignores.

@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.5.0 — Unreleased (P7 release preparation)
+## 0.5.0 — First public release
+
+See [release notes](docs/release-notes-0.5.0.md) for highlights, installation and limitations.
+
 - Release hardening: bounded inetz responses, hardened workbook XML parsing, event-based energy sensor updates, deduplicated and sanitized recovery logs, availability and unloaded diagnostics, expanded regression suite and coverage gate.
 - Netze BW address wizard: postal code resolves city, searchable official street list, strict choice validation; no manual spelling of resolved city/street.
 - Provider selector starts visually blank with a small native label; empty, omitted or unsupported selection rejected; searchable native picker on HA 2026.12, Manual last.
@@ -14,11 +17,11 @@
 - District selection or identifier-free setup; existing customer-specific configurations remain unchanged.
 - Shared HTML parsing and bounded retrieval, month-specific conflict handling and synthetic regression tests.
 
-## 0.4.3 — Unreleased (P5 acceptance corrections)
+## 0.4.3 — Internal development (P5 acceptance corrections)
 - Empty initial provider field, sorted operator labels with manual last, visible names in the selector and device information.
 - Original nostalgic gas meter with optional reed contact, documented example montage.
 
-## 0.4.2 — Unreleased (P5)
+## 0.4.2 — Internal development (P5)
 - Searchable network-operator selector with readable names and strict provider validation.
 - Explicit confirmation for initial fallback during temporary service outages; do not bypass unknown identifiers or invalid responses.
 - Locally packaged integration icon, compact DE/EN landing pages, full dashboard example and HACS/Hassfest validation.

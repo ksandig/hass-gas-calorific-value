@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration zum automatischen Abruf monatlicher Gasbrennwerte der Netzbetreiber. Unterstützte Anbieter: siehe [README](../README.de.md). Unabhängiges Projekt.
 
-[Zur Übersicht](../README.de.md) — Entwicklungsdokumentation, noch kein Release.
+[Zur Übersicht](../README.de.md)
 
 Über Geräte & Dienste wird eine Lieferstelle hinzugefügt: einen unterstützten Netzbetreiber oder den manuellen Modus auswählen. Bei inetz die 33-stellige Messlokations-ID der Gasrechnung angeben. Die Zustandszahl ist Pflichtfeld, der Ersatzbrennwert bleibt optional. Bei vorübergehender Nichterreichbarkeit ist eine Einrichtung mit Ersatzbrennwert nach ausdrücklicher Bestätigung möglich; die Kennung ist dann noch nicht verifiziert. Ungültige Antworten oder ausdrücklich unbekannte Kennungen werden bei der Einrichtung nicht übergangen. Zahlenparameter können später geändert werden; für einen anderen Anbieter oder eine andere Messlokation bitte einen neuen Eintrag anlegen. Mehrere Lieferstellen möglich.
 
@@ -14,20 +14,20 @@ Die Messlokation wird in der HA-Konfiguration gespeichert und nur zur Abfrage ü
 
 Für Installation und Tests siehe [README.md](../README.md) und [Projektauftrag](../PROJECT.md).
 
-## P2 – Energieumrechnung (Testversion)
+## Energieumrechnung
 
 Unter Konfigurieren den Schalter für Energieumrechnung auswählen (bei neuen Einträgen standardmäßig aktiviert) und bei aktiver Umrechnung den Gaszähler angeben. Bestehende Einträge übernehmen ihren bisherigen Modus. GCV liest die stündlichen Summen der letzten bis zu 24 abgeschlossenen Kalendermonate und des laufenden Monats. Die erste Zustandszahl gilt für den Erstimport; spätere Änderungen (auch des manuellen Brennwerts) ab der nächsten vollen Stunde. Aus den Verbrauchsdifferenzen und dem jeweiligen lokalen Monatsbrennwert entsteht eine eigene kWh-Langzeitstatistik. Der erste Zählerwert dient nur als Basis. Spätere Brennwertkorrekturen werden in der GCV-Statistik nachgeführt. Fehlende ältere Faktoren, negative Summendifferenzen sowie Lücken werden gekennzeichnet; Lücken werden gleichmäßig auf Stunden verteilt. Fehlende Faktoren werden nicht als gültige Verbrauchswerte behandelt. Die vorhandene m³-Historie bleibt unverändert.
 
 Der neue Anzeigesensor Gasenergie hat das Attribut `statistic_id`. Im Energie-Dashboard bitte die externe kWh-Statistik (Name endet mit „gas energy“) **anstelle** der m³-Quelle verwenden. Beide gleichzeitig würden doppelt zählen. Der Sensor aktualisiert sich stündlich, nicht minutenweise. Das Attribut `periods` bietet die acht Verbrauchszeiträume mit identischem Stundenabschluss für beide Einheiten. Beispiel: [Mushroom-Karten](../examples/dashboard-de.yaml). Historische GCV-Statistiken bleiben bei Deaktivierung und Quellenwechsel erhalten. Sie können bei Bedarf in HA manuell gelöscht werden; solange die Umrechnung aktiviert ist, werden sie erneut erzeugt.
 
-[Prüfplan P2](../P2-ACCEPTANCE.md). Keine produktive Installation vor praktischer Abnahme.
+[Prüfplan P2](../P2-ACCEPTANCE.md). 
 
 ### Nachgetragene Impulse und Zählerwechsel
 
 Positive Nachträge werden bei der nächsten Stundenstatistik als Verbrauch erfasst. Sie werden dem Zeitpunkt der Korrektur zugeordnet; wenn ein Impuls aus einem anderen Brennwertmonat stammt, kann der verwendete Faktor deshalb abweichen. Negative Summendifferenzen werden als Ausnahmefall gekennzeichnet und nicht als Verbrauch addiert. Ein bloßer Abgleich des absoluten Zählerstandes ist nicht dasselbe wie ein Verbrauchsnachtrag. Bei Zählerwechsel oder größerer Standskorrektur zuerst sicherstellen, dass Home Assistant bzw. die Quelle eine korrekte fortlaufende Summenstatistik liefert. GCV verwendet diese Summe und nicht den absoluten Zählerstand. Keine automatische Schätzung ungewöhnlicher Zählerstandssprünge oder nachträgliche Änderung der m³-Quelldaten.
 
 
-## P3 – MITNETZ GAS (Prototyp)
+## MITNETZ GAS
 
 MITNETZ GAS veröffentlicht [monatliche XLSX-Dateien und eine Zuordnungstabelle](https://www.mitnetz-gas.de/netzanschluss/netznutzung/Gasbeschaffenheit-Brennwertermittlung).
 Auswahl im Konfigurationsdialog: **MITNETZ GAS**, 11-stellige Marktlokations-ID (MaLo, nicht MeLo), Zustandszahl und optional Ersatzwert/Gaszähler. Die MaLo bleibt lokal; nur öffentliche Dokumente werden heruntergeladen. Fehlende Zuordnungen oder Brennwerte werden nicht geraten. Die aktuelle Zuordnung wird erst ab ihrem ersten vollständigen Monat verwendet. Die monatsbezogene Umrechnung ist keine verbindliche Abrechnung.
@@ -47,7 +47,7 @@ veröffentlichte Korrekturen geprüft. Fehlende historische Werte werden
 nicht erfunden. Vollständig leere Zusatzspalten am Ende der Arbeitsmappe
 werden akzeptiert, unerwartete befüllte Spalten abgelehnt.
 
-## P4 – Historische Tarifverwaltung und Verbrauchskosten
+## Historische Tarifverwaltung und Verbrauchskosten
 
 Unter **Konfigurieren → Tarifverwaltung** lassen sich Arbeitspreise hinzufügen, bearbeiten und nach Bestätigung löschen. Beginn und optionales Enddatum gelten einschließlich in der lokalen HA-Zeitzone, ab 00:00 Uhr. Ein unbefristeter Vorgängertarif kann beim Hinzufügen eines Folgetarifs auf Wunsch am Vortag beendet werden. Überschneidungen sind nicht erlaubt. 0 bedeutet kein Preis, negative Preise sind ungültig; bis zu sechs Nachkommastellen (Punkt oder Komma). Die bei der ersten Tarifeingabe konfigurierte HA-Währung bleibt je Eintrag gespeichert.
 
@@ -57,26 +57,26 @@ Die Energieentität erhält in `periods` zusätzlich `cost`, `known_cost`, `cost
 
 Siehe [P4-Abnahme](../P4-ACCEPTANCE.md).
 
-## P6.1 – Öffentliche HTML-Quellen
+## Öffentliche HTML-Quellen
 
 wesernetz und SWM Magdeburg benötigen nur die Auswahl des passenden Brennwertbezirks. Stadtwerke Stade, Eichstätt und Bad Salzuflen benötigen keine Kennung. Zustandszahl und optionaler Ersatzwert/Gaszähler bleiben unverändert. Mehrere unabhängige Gaszähler können denselben Bezirk nutzen; öffentliche Bezirke sind keine eindeutigen Lieferstellen.
 
 Die Integration lädt HTML per HTTPS, wertet Tabellenköpfe, Einheiten und Monate aus und speichert nur validierte Monatswerte. Leere Monate werden nicht geschätzt. Widersprüchliche oder fehlerhafte Monatswerte werden als fehlgeschlagene Veröffentlichung gemeldet, ohne andere Monate zu verwerfen oder bereits vorhandene Cachewerte zu überschreiben. Siehe [P6-Abnahme](../P6-ACCEPTANCE.md).
 
-## P6.2 – Öffentliche Excel- und Hybridquellen
+## Öffentliche Excel- und Hybridquellen
 
 **Mainzer Netze:** Auswahl der fünf Brennwertgebiete anhand der [offiziellen Gebietszuordnung](https://www.mainzer-netze.de/erdgas/netzzugang/brennwerte). Aktuelle Monatswerte aus HTML, ältere Jahre aus dem dynamisch verlinkten XLSX-Archiv. Gebiet 5 ist erst ab 2016 ausgewiesen. Bei fehlerhaftem Archiv bleiben gültige HTML-Werte nutzbar.
 
 **Netz Leipzig:** Bezirk anhand des aktuellen Straßenverzeichnisses auf der [Downloadseite](https://www.netz-leipzig.de/downloads/netznutzung/) bestimmen; keine Adresse in GCV eingeben. 20 veröffentlichte Bezirke, Nummern 1–8 und 10–21. GCV verwendet die Tabelle für die seit Januar 2024 gültige Bezirkseinteilung; ältere Tabellen werden bewusst nicht auf den aktuellen Bezirk übertragen. Nur die eindeutig beschrifteten Brennwertspalten werden importiert, nicht die Dichte, CO₂-Werte oder veröffentlichte Zustandszahlen. Die individuelle Zustandszahl bleibt konfigurabel.
 
-## P6.3 – Öffentliche PDF-Quellen
+## Öffentliche PDF-Quellen
 
 - **Bonn-Netz:** aktuelle HTML-Tabelle und verlinktes PDF-Jahresarchiv für vier H-Gas-Bezirke. Import ab Januar 2024; ältere Gasart-Zuordnungen werden nicht auf die aktuellen Bezirke übertragen.
 - **Stadtwerke Neuss:** fortgeschriebenes PDF für den H-Gas-Bezirk Weckhofen/Hoisten/Hammer Brücke und das übrige Netz. Mai bis Juli 2025 bleiben für das übrige Netz wegen unbekannter individueller L-/H-Gas-Umstellungsdaten offen. Für die anderen Monate wird die jeweils gültige veröffentlichte Spalte verwendet.
 - **SWE Erfurt Netz:** monatlich verlinkte PDFs für neun Haushaltsbezirke (ohne GuD-Kraftwerk). Bis Juli 2026 gilt der ausdrücklich gemeinsame Bezirk 01; nur die Diagonale der zwölfmonatigen Abrechnungsmatrix enthält einzelne Monatswerte. Ab August 2026 wird die individuelle Bezirkstabelle verwendet. Einspeise- und Bilanzierungsbrennwerte werden nicht ersatzweise verwendet.
 - PDF-Verarbeitung mit fest versioniertem pypdf, ohne OCR oder externe Programme. Offizielle Links, Dateigrößen, Layouts, Monate und Bezirke werden geprüft; fehlerhafte Veröffentlichungen überschreiben keine vorhandenen Cachewerte. Keine Kundenkennungen nötig.
 
-## P6.4 – Energienetze Mittelrhein
+## Energienetze Mittelrhein
 
 Die Brennwertbezirksnummer in der öffentlichen Zuordnungstabelle auf der
 [Veröffentlichungsseite](https://www.energienetze-mittelrhein.de/erdgasnetz/brennwertberechnung/)
@@ -89,7 +89,7 @@ Bezirke werden nicht ergänzt. Bei einem Wechsel des Brennwertbezirks muss
 die historische Zuordnung vor der Interpretation nachimportierter Werte
 geprüft werden.
 
-## P6.4b – Netze BW
+## Netze BW
 
 Die Postleitzahl eingeben und bestätigen. Der offizielle Adressdienst des
 [öffentlichen Rechners](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft)

@@ -11,7 +11,7 @@
 
 Automatically retrieve monthly gas calorific values, convert your existing gas meter's volume into energy and track consumption costs in Home Assistant.
 
-**Pre-release development:** not yet published or listed in the HACS default catalog.
+**Available through HACS as a custom repository.** Not yet listed in the HACS default catalog.
 
 ## Features
 
@@ -53,7 +53,12 @@ Automatic sources currently cover Germany. Manual mode is available worldwide.
 
 ## Installation
 
-Minimum Home Assistant version: 2025.8.0 (automated tests). Install as a HACS custom integration once a release is available; restart Home Assistant and add **Gas Calorific Value** under Devices & services.
+Requires Home Assistant **2025.8.0 or newer** and HACS.
+
+1. Add this repository to HACS using the button below (category: Integration).
+2. Download Gas Calorific Value; choose the latest stable release when available.
+3. Restart Home Assistant.
+4. Open **Settings → Devices & services → Add integration** and select **Gas Calorific Value**.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 

@@ -11,7 +11,7 @@
 
 Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und Verbrauchskosten in Home Assistant anzeigen.
 
-**Entwicklungsstand vor dem ersten Release:** noch nicht im HACS-Standardkatalog veröffentlicht.
+**Über HACS als benutzerdefiniertes Repository verfügbar.** Noch nicht im HACS-Standardkatalog enthalten.
 
 ## Funktionen
 
@@ -53,7 +53,12 @@ Automatische Quellen derzeit für Deutschland. Der manuelle Modus ist weltweit n
 
 ## Installation
 
-Mindestversion: Home Assistant 2025.8.0 (automatisiert getestet). Nach einem Release über HACS als benutzerdefiniertes Repository installieren, Home Assistant neu starten und **Gas Calorific Value** unter Geräte & Dienste hinzufügen.
+Voraussetzung: Home Assistant **2025.8.0 oder neuer** und HACS.
+
+1. Das Repository über die Schaltfläche unten zu HACS hinzufügen (Kategorie: Integration).
+2. Gas Calorific Value herunterladen; sofern verfügbar, das neueste stabile Release auswählen.
+3. Home Assistant neu starten.
+4. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** **Gas Calorific Value** auswählen.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
