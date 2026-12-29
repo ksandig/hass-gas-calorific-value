@@ -20,12 +20,15 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 - Historische und zukünftige Tarife bearbeiten, Kosten automatisch neu berechnen.
 - Acht Verbrauchszeiträume fürs Dashboard; mehrere Lieferstellen unabhängig.
 - Einrichtung auf Deutsch und Englisch, kein zusätzliches Benutzerkonto.
+- Optionales Analyse-Dashboard mit freien Zeiträumen, aufgelaufenen Kosten, Rechnungsvergleich, Datenqualität und lokalem CSV-/JSON-Export.
 
 ## Dashboard
 
 <img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
 
 *Beispiel-Dashboard (Fotomontage aus Produktiv- und Testsystem; optionale Zähler-Bedienelemente sind individuell).*
+
+**Neu in 0.6.0:** [Optionales Analyse-Dashboard — Installation und Bedienung](docs/analysis-dashboard.md). Das bestehende Dashboard bleibt unverändert.
 
 ## Unterstützte Netzbetreiber
 
@@ -67,6 +70,3 @@ Voraussetzung: Home Assistant **2025.8.0 oder neuer** und HACS.
 [Fehlersuche und Deinstallation](docs/technical.de.md#fehlersuche-und-deinstallation) · [Netzbetreiber beitragen](CONTRIBUTING.md).
 
 Die Werte dienen der Verbrauchsübersicht, nicht der Gasabrechnung. Bestehende Zähler und ihre Statistiken bleiben unverändert. Unabhängiges Projekt.
-
-
-Optionales Analyse-Dashboard: [Installation und Bedienung](docs/analysis-dashboard.md).

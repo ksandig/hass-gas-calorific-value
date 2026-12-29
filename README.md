@@ -20,12 +20,15 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 - Editable historical and future tariffs with automatic cost recalculation.
 - Eight consumption periods for dashboards; multiple independent installations.
 - German and English configuration. No additional service account.
+- Optional analysis dashboard with flexible date ranges, accrued costs, invoice comparison, data quality and local CSV/JSON exports.
 
 ## Dashboard
 
 <img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
 
 *Example dashboard (montage from production and test systems; optional meter controls are user-specific).*
+
+**New in 0.6.0:** [Optional analysis dashboard — installation and usage](docs/analysis-dashboard.md). The existing dashboard remains unchanged.
 
 ## Supported network operators
 
@@ -67,6 +70,3 @@ Requires Home Assistant **2025.8.0 or newer** and HACS.
 [Troubleshooting and removal](docs/technical.md#troubleshooting-and-removal) · [Contribute a provider](CONTRIBUTING.md).
 
 Values and costs are estimates, not a supplier bill. The existing meter and its statistics are never modified. Independent project, not affiliated with any network operator or Home Assistant.
-
-
-Optional analysis dashboard: [installation and usage](docs/analysis-dashboard.md).

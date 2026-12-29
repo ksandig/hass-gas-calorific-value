@@ -644,3 +644,38 @@ Requested beta.2 improvements:
   preceding date invalid or no days remain, leave both dates blank for editing).
 
 Retest the five refinements before stable promotion.
+
+
+## P9.10 — Beta.2 refinements and publication
+
+The beta.2 implementation and release tag are at
+`07b7f8f2e0130b91e1490edc3bea8feb4600aef1`.
+GCV tests #51 (including Chromium), HACS validation #35 and Hassfest #35
+completed successfully. Local checks: 338 Python tests, 94.36% coverage,
+9 JavaScript tests and Ruff checks/formatting passed.
+
+The changes cover provider captions, chart Y axes and shared rounded scales,
+measurement-status terminology and singular interval wording, and default
+dates for newly appended invoice sections. No billing-calculation or source
+statistics changes. The beta was published as a pre-release, not Latest.
+
+## P9.11 — Practical beta.2 acceptance
+
+On 2026-12-29 the user reported all eight P9.11 checkpoints (a–h) green:
+"Alles grün^^". The previous beta.1 acceptance and explicitly waived
+repeat numerical checks after rollback/reinstallation remain recorded in P9.9.
+The user approved release preparation following the discussion of preserving
+the v0.5.0 release submitted for HACS catalog admission.
+
+## P9.12 — Stable v0.6.0 release gate
+
+- Prepare manifest, changelog, bilingual release notes and documentation on
+  the feature branch only; no functional changes after the accepted beta.2.
+- Run the full local tests and final branch CI (GCV tests, HACS validation,
+  Hassfest); check the exact release preparation commit.
+- After CI success and separate user approval, promote the tested commit to
+  main and publish v0.6.0 as a stable release (Latest, not pre-release).
+- Preserve v0.5.0, both beta tags, and the pending HACS default catalog PR
+  #17460; do not alter the admission submission or HACS configuration here.
+
+Main promotion and stable publication remain pending.

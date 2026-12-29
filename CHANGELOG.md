@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 — Gas analysis dashboard
+
+See [release notes (English/Deutsch)](docs/release-notes-0.6.0.md) and
+[dashboard installation](docs/analysis-dashboard.md).
+
+- Optional bundled analysis dashboard for arbitrary date ranges, historical
+  consumption, accrued costs and independently dated comparisons.
+- Calendar charts with shared labeled Y axes and detailed tabular results.
+- Dated billing conditions: net/gross price basis, base charges and VAT.
+  Existing work-price history and standard sensors retain their meaning.
+- Supplier invoice comparison with meter sections, reading types, billed
+  factors, formula checks and deviations from measured consumption.
+- Measurement and pricing coverage, estimated values, missing intervals and
+  negative source transitions; no automatic statistics correction.
+- Local CSV/JSON exports and transient invoice inputs; no external frontend
+  dependencies or separate HACS repository.
+- German/English UI; existing HA entity read permissions, with dashboard
+  visibility managed in HA.
+- Stable promotion of the accepted beta.2 functionality; no changes to the
+  calculation engine or frontend since beta.2. Existing providers, meter
+  statistics and dashboard configuration remain unchanged.
+
+
 ## 0.6.0-beta.2 — Practical acceptance refinements (pre-release)
 
 - Show network operator names in the service selector; number only identical captions.
