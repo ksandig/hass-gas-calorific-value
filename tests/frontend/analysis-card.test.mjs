@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const source = await readFile(new URL('../../custom_components/gas_calorific_value/frontend/analysis-card.js',import.meta.url),'utf8');
-const {GasCalorificAnalysisCard,dateInZone,validateRange,buildInvoice,metricValue,csvText,exportRows} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {GasCalorificAnalysisCard,dateInZone,validateRange,buildInvoice,metricValue,csvText,exportRows,nextInvoiceSection,chartScale,serviceLabels} = await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 
 test('dates are local to HA, not the browser; bound inclusive range',()=>{
   assert.equal(dateInZone('Europe/Berlin',new Date('2026-01-01T23:30:00Z')),'2026-01-02');
@@ -60,4 +60,34 @@ test('native select has an accessible name independent of option captions',()=>{
     if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;
     if(originalNode===undefined)delete globalThis.Node;else globalThis.Node=originalNode;
   }
+});
+
+test('new invoice sections continue on the next local calendar day without overwriting existing sections',()=>{
+  const d={from:'2024-02-01',to:'2024-04-30',sections:[]};
+  assert.deepEqual(nextInvoiceSection(d),{from:d.from,to:d.to,reading_type:'unknown'});
+  d.sections.push({from:d.from,to:'2024-02-28'});
+  assert.equal(nextInvoiceSection(d).from,'2024-02-29');
+  d.sections.push({from:'2024-02-29',to:'2024-03-31'});
+  assert.equal(nextInvoiceSection(d).from,'2024-04-01');
+  d.sections.push({from:'2024-04-01',to:d.to});
+  assert.deepEqual(nextInvoiceSection(d),{from:'',to:'',reading_type:'unknown'});
+  d.sections.at(-1).to='';
+  assert.equal(nextInvoiceSection(d).from,'');
+  assert.equal(d.sections[0].to,'2024-02-28');
+});
+test('chart axis has a shared nice nonnegative scale, including zero and small fractions',()=>{
+  assert.deepEqual(chartScale(17),{max:20,ticks:[20,15,10,5,0]});
+  assert.deepEqual(chartScale(0),{max:1,ticks:[1,.75,.5,.25,0]});
+  for(const n of [.00001,.03,1,2.4,999,1e6]){
+    const s=chartScale(n);
+    assert(s.max>=n);
+    assert.equal(s.ticks[0],s.max);
+    assert.equal(s.ticks.at(-1),0);
+    assert.equal(s.ticks.length,5);
+  }
+});
+test('service captions use provider names and number only identical labels',()=>{
+  const entries=[{title:'Gas',provider_name:'inetz GmbH'},{title:'Gas',provider_name:'MITNETZ GAS'},{title:'Gas',provider_name:'inetz GmbH'},{title:'Test',provider_name:'Manual'},{title:'Old'}];
+  assert.deepEqual(serviceLabels(entries,'de','Gasdienst'),['Gas · inetz GmbH (1)','Gas · MITNETZ GAS','Gas · inetz GmbH (2)','Test · Manuell','Old']);
+  assert.equal(serviceLabels([entries[3]],'en','Gas service')[0],'Test · Manual');
 });

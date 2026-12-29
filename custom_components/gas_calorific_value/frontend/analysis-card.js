@@ -43,6 +43,9 @@ const TEXT = {
     date:"Period",
     value:"Value",
     status:"Status",
+    measurementStatus:"Measurement status",
+    manual:"Manual",
+    countSingle:"Interval",
     difference:"Difference (HA − reference)",
     percent:"Difference (%)",
     equal:"Differences require complete periods of equal calendar length. DST can change elapsed hours.",
@@ -201,6 +204,9 @@ const TEXT = {
     date:"Zeitraum",
     value:"Wert",
     status:"Status",
+    measurementStatus:"Messdatenstatus",
+    manual:"Manuell",
+    countSingle:"Intervall",
     difference:"Abweichung (HA − Referenz)",
     percent:"Abweichung (%)",
     equal:"Abweichungen erfordern gleich lange, abgeschlossene Zeiträume. Die Zeitumstellung kann die Stundenzahl verändern.",
@@ -536,13 +542,42 @@ summary {
   font-weight:600;
   padding:6px 0
 }
+.chart-layout {
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  column-gap:6px;
+  min-width:0;
+  padding-top:10px
+}
+.chart-axis {
+  position:relative;
+  height:170px;
+  min-width:44px;
+  font-size:11px;
+  color:var(--gcv-muted);
+  text-align:right;
+  padding-right:6px;
+  border-right:1px solid var(--gcv-line)
+}
+.axis-tick {
+  position:absolute;
+  right:6px;
+  transform:translateY(-50%);
+  white-space:nowrap
+}
+.axis-unit {
+  text-align:left;
+  font-size:12px;
+  color:var(--gcv-muted);
+  margin:8px 0 0
+}
 .chart {
   display:flex;
   align-items:stretch;
-  gap:6px;
-  min-height:220px;
-  padding:10px 4px;
-  overflow-x:auto
+  gap:0;
+  min-width:0;
+  overflow-x:auto;
+  padding-bottom:6px
 }
 .col {
   min-width:38px;
@@ -550,25 +585,27 @@ summary {
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:flex-end;
+  justify-content:flex-start;
   gap:5px;
   font-size:10px;
   color:var(--gcv-muted)
 }
 .track {
   height:170px;
+  flex-shrink:0;
   width:100%;
   display:flex;
   align-items:flex-end;
   justify-content:center;
-  border-bottom:1px solid var(--gcv-line)
+  border-bottom:1px solid var(--gcv-line);
+  background:repeating-linear-gradient(to bottom,var(--gcv-line) 0 1px,transparent 1px 25%)
 }
 .bar {
   width:75%;
   max-width:42px;
   border-radius:4px 4px 0 0;
   background:var(--gcv-accent);
-  min-height:2px
+  min-height:0
 }
 .bar.ref {
   background:var(--gcv-ref)
@@ -663,6 +700,39 @@ export function dateInZone(timeZone, now = new Date()) {
 export function validateRange(a,b,today) {
   const valid = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
   return valid(a) && valid(b) && a <= b && b <= today && (Date.parse(b)-Date.parse(a))/86400000 < 1830;
+}
+// Calendar arithmetic is independent of browser timezone and DST.
+export function nextInvoiceSection(draft) {
+  const previous=draft.sections.at(-1);
+  if(!previous)return {from:draft.from,to:draft.to,reading_type:"unknown"};
+  let from="",to="";
+  if(validateRange(draft.from,previous.to,draft.to)&&previous.to<draft.to){
+    from=new Date(Date.parse(previous.to)+86400000).toISOString().slice(0,10);
+    to=draft.to;
+  }
+  return {from,to,reading_type:"unknown"};
+}
+
+// Four evenly spaced nonnegative ticks, with a rounded upper bound.
+export function chartScale(maximum) {
+  const target=present(maximum)&&maximum>0?maximum/4:0.25;
+  const magnitude=10**Math.floor(Math.log10(target));
+  const step=[1,2,2.5,5,10].find(n=>n*magnitude>=target)*magnitude;
+  const max=step*4;
+  return {max,ticks:Array.from({length:5},(_,i)=>(4-i)*step)};
+}
+
+export function serviceLabels(entries,lang,fallback) {
+  const captions=entries.map(e=>{
+    const provider=e.provider_name==="Manual"&&lang==="de"?"Manuell":e.provider_name;
+    const title=e.title||fallback;
+    return provider&&provider!==title?`${title} · ${provider}`:title;
+  });
+  return captions.map((label,i)=>{
+    const matches=captions.filter(c=>c===label);
+    const ordinal=captions.slice(0,i+1).filter(c=>c===label).length;
+    return matches.length>1?`${label} (${ordinal})`:label;
+  });
 }
 export function buildInvoice(draft) {
   const amounts = {},
@@ -1134,7 +1204,8 @@ export class GasCalorificAnalysisCard extends BaseElement {
       body.append(note(this.error||this.t("empty")));
       return;
     }
-    body.append(this.select(this.t("service"),this.entryId,this.entries.map((e,i)=>[e.entry_id,`${e.title||this.t("service")} (${i+1})${e.available?"":" — "+this.t("unavailable")}`]),v=>{
+    const labels=serviceLabels(this.entries,this.lang,this.t("service"));
+    body.append(this.select(this.t("service"),this.entryId,this.entries.map((e,i)=>[e.entry_id,`${labels[i]}${e.available?"":" — "+this.t("unavailable")}`]),v=>{
       this.token++;
       this.selectEntry(v);
       this.render();
@@ -1259,11 +1330,7 @@ export class GasCalorificAnalysisCard extends BaseElement {
     }
     sec.append(button(this.t("add"),()=>{
       if(d.sections.length<60){
-        d.sections.push({
-          from:d.from,
-          to:d.to,
-          reading_type:"unknown"
-        });
+        d.sections.push(nextInvoiceSection(d));
         this.invalidate();
         this.render();
       }
@@ -1361,12 +1428,14 @@ export class GasCalorificAnalysisCard extends BaseElement {
       const v=metricValue(b,this.metric);
       return v.strict??v.known??0;
     }));
-    chart.append(this.chartBlock(s.primary,this.t("primary"),max,data,false));
-    if(s.reference)chart.append(this.chartBlock(s.reference,this.t("reference"),max,data,true));
+    const scale=chartScale(max);
+    chart.append(this.chartBlock(s.primary,this.t("primary"),scale,data,false));
+    if(s.reference)chart.append(this.chartBlock(s.reference,this.t("reference"),scale,data,true));
     content.append(chart);
     return content;
   }
-  chartBlock(series,title,max,data,reference){
+  chartBlock(series,title,scale,data,reference){
+    const max=scale.max;
     const unit=this.unit(this.metric,data),
     points=series.points;
     const content=el("div",{
@@ -1376,6 +1445,7 @@ export class GasCalorificAnalysisCard extends BaseElement {
     },this.rangeLabel(series.summary.period)));
     const plot=el("div",{
       class:"chart",
+      tabindex:"0",
       role:"img",
       "aria-label":`${title} · ${this.t(this.metric==="m3"?"volume":this.metric==="kwh"?"energy":this.metric+"Total")}`
     });
@@ -1401,7 +1471,12 @@ export class GasCalorificAnalysisCard extends BaseElement {
       const v=metricValue(b,this.metric);
       return present(v.strict)||present(v.known);
     }))content.append(note(this.t("noChart")));
-    content.append(plot,el("details",{},el("summary",{},this.t("details")),table([this.t("date"),this.t("volume"),this.t("energy"),this.t("netTotal"),this.t("grossTotal")],points.map(b=>[this.rangeLabel(b.period),this.metricDisplay(b,"m3","m³"),this.metricDisplay(b,"kwh","kWh"),this.metricDisplay(b,"net",data.cost_currency||""),this.metricDisplay(b,"gross",data.cost_currency||"")]))));
+    const formatter=new Intl.NumberFormat(this.lang,{maximumFractionDigits:8});
+    const axis=el("div",{class:"chart-axis","aria-hidden":"true"},
+      el("span",{style:"visibility:hidden"},formatter.format(max)),
+      scale.ticks.map((tick,i)=>el("span",{class:"axis-tick",style:`top:${i*25}%`},formatter.format(tick)))
+    );
+    content.append(el("p",{class:"axis-unit"},unit),el("div",{class:"chart-layout"},axis,plot),el("details",{},el("summary",{},this.t("details")),table([this.t("date"),this.t("volume"),this.t("energy"),this.t("netTotal"),this.t("grossTotal")],points.map(b=>[this.rangeLabel(b.period),this.metricDisplay(b,"m3","m³"),this.metricDisplay(b,"kwh","kWh"),this.metricDisplay(b,"net",data.cost_currency||""),this.metricDisplay(b,"gross",data.cost_currency||"")]))));
     return content;
   }
   invoiceResult(data){
@@ -1431,7 +1506,7 @@ export class GasCalorificAnalysisCard extends BaseElement {
     const q=data.quality,
     content=el("div",{},...this.resultMeta(data,q.period),el("div",{
       class:"cards"
-    },this.tile(this.t("status"),this.t(q.measurement_status)),this.tile(this.t("volume"),this.number(q.coverage.volume.percent,"%")),this.tile(this.t("energy"),this.number(q.coverage.energy.percent,"%")),this.tile(this.t("events"),this.number(q.negative_transitions.count,"",0),"",true)));
+    },this.tile(this.t("measurementStatus"),this.t(q.measurement_status)),this.tile(this.t("volume"),this.number(q.coverage.volume.percent,"%")),this.tile(this.t("energy"),this.number(q.coverage.energy.percent,"%")),this.tile(this.t("events"),this.number(q.negative_transitions.count,"",0),"",true)));
     content.append(section(this.t("coverage"),table(["",this.t("coverage"),this.t("duration"),this.t("qualityMissing")+" (h)"],Object.entries(q.coverage).map(([k,v])=>[this.t(k),el("div",{},this.number(v.percent,"%"),el("div",{
       class:"meter"
     },el("div",{
@@ -1443,7 +1518,7 @@ export class GasCalorificAnalysisCard extends BaseElement {
     },this.t("qualityNote")));
     const affected=Object.entries(q.issues).filter(([,v])=>v.interval_count>0);
     if(!affected.length)issues.append(el("p",{},this.t("noIssues")));
-    for(const [k,v] of affected)issues.append(el("details",{},el("summary",{},`${this.statusLabel(k)} · ${this.number(v.seconds/3600,"h")} · ${v.interval_count} ${this.t("count")}`),v.truncated?note(this.t("limited"),"warn"):null,table([this.t("from"),this.t("to")],v.intervals.map(i=>[this.stamp(i.start_ts,data.timezone),this.stamp(i.end_ts,data.timezone)]))));
+    for(const [k,v] of affected)issues.append(el("details",{},el("summary",{},`${this.statusLabel(k)} · ${this.number(v.seconds/3600,"h")} · ${v.interval_count} ${this.t(v.interval_count===1?"countSingle":"count")}`),v.truncated?note(this.t("limited"),"warn"):null,table([this.t("from"),this.t("to")],v.intervals.map(i=>[this.stamp(i.start_ts,data.timezone),this.stamp(i.end_ts,data.timezone)]))));
     content.append(issues);
     const events=q.negative_transitions;
     if(events.count)content.append(section(this.t("events"),el("p",{

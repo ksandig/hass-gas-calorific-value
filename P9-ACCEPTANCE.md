@@ -84,7 +84,7 @@ Send authenticated HA WebSocket messages (with the normal message id):
 
 - `gas_calorific_value/analysis/entries`: no parameters. Returns
   `{"entries": [...]}` for loaded GCV services with volume conversion enabled.
-  List items contain entry id, user-configured title, availability and
+  List items contain entry id, user-configured title, public provider display name (beta.2), availability and
   conversion status. A loaded entry with no successful ledger is listed
   with `available: false`; factor-only or unloaded entries are omitted.
 - `gas_calorific_value/analysis/period`: requires `entry_id`, `from`,
@@ -621,3 +621,26 @@ l. Reinstall beta and verify normal operation, including saved billing terms
 
 No practical HA-Test result is implied by synthetic CI. Stable promotion,
 main merge and HACS catalog changes require separate approval.
+
+
+## P9.9 — Practical beta.1 acceptance (HA-Test)
+
+User reported installation/restart, existing entities, dashboard setup, both
+conversion-enabled services, consumption/price calculation, billing terms,
+date ranges/comparison, resolution and charts, all invoice totals and section
+calculations (including overlap rejection), quality coverage and estimates,
+CSV/JSON exports, transient inputs, mobile and English display successful.
+The six exported files were inspected locally for matching sampled values,
+encoding, metadata and absence of entry IDs. Downgrade to v0.5.0 and
+reinstallation of beta.1 succeeded (A a–e, B f–j, C k–l). C m: user
+confirmed billing conditions persisted and explicitly waived repeating the
+calculation after reinstall; earlier calculation checks passed.
+
+Requested beta.2 improvements:
+- provider captions to distinguish otherwise identical titles;
+- shared Y scale with units and grid lines outside horizontal scroll;
+- distinguish measurement status from billing coverage; singular interval;
+- date continuation for appended invoice sections (next calendar day; if
+  preceding date invalid or no days remain, leave both dates blank for editing).
+
+Retest the five refinements before stable promotion.

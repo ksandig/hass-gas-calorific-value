@@ -126,8 +126,16 @@ def fixture():
     return {
         "entries": {
             "entries": [
-                dict(meta, title="Testdienst", available=True),
-                dict(meta, entry_id="other", title="Second service", available=True),
+                dict(
+                    meta, title="Testdienst", provider_name="inetz GmbH", available=True
+                ),
+                dict(
+                    meta,
+                    entry_id="other",
+                    title="Testdienst",
+                    provider_name="MITNETZ GAS",
+                    available=True,
+                ),
             ]
         },
         "series": dict(meta, series=s),
@@ -165,6 +173,23 @@ def run():
         page.get_by_role("button", name="Berechnen", exact=True).click()
         page.get_by_role("heading", name="Verbrauchsverlauf").wait_for()
         assert page.evaluate("calls.at(-1).comparison.from") == "2025-01-01"
+        axes = card.locator(".chart-axis")
+        assert axes.count() == 2
+        assert (
+            axes.nth(0).locator(".axis-tick").all_text_contents()
+            == axes.nth(1).locator(".axis-tick").all_text_contents()
+        )
+        assert axes.nth(0).locator(".axis-tick").count() == 5
+        assert "inetz GmbH" in str(
+            page.get_by_role("combobox", name="Gasdienst", exact=True)
+            .locator("option")
+            .all_text_contents()
+        )
+        assert "MITNETZ GAS" in str(
+            page.get_by_role("combobox", name="Gasdienst", exact=True)
+            .locator("option")
+            .all_text_contents()
+        )
         assert card.locator(".bar").count() == 6
         assert card.locator(".bar.missing").count() == 3
         assert card.get_by_text("†", exact=False).count() > 0
@@ -181,6 +206,9 @@ def run():
         page.get_by_role("textbox", name="Volumen (m³)", exact=True).fill("250")
         page.get_by_role("textbox", name="Energie (kWh)", exact=True).fill("2400")
         page.get_by_role("button", name="Abschnitt hinzufügen").click()
+        page.get_by_label("Bis", exact=True).nth(1).fill("2026-01-31")
+        page.get_by_role("button", name="Abschnitt hinzufügen").click()
+        assert page.get_by_label("Von", exact=True).nth(2).input_value() == "2026-02-01"
         page.get_by_role("button", name="Berechnen", exact=True).click()
         page.get_by_role("heading", name="Berechnete Rechnungsreferenzen").wait_for()
         assert page.evaluate("calls.at(-1).invoice.m3") == "250"
@@ -189,6 +217,7 @@ def run():
         page.get_by_role("button", name="Berechnen", exact=True).click()
         page.get_by_role("heading", name="Datenabdeckung").wait_for()
         assert page.get_by_role("heading", name="Negative Zählersprünge").count() == 1
+        assert card.get_by_text("Messdatenstatus", exact=True).count() == 1
         page.screenshot(path=preview / "quality.png", full_page=True)
         page.set_viewport_size({"width": 390, "height": 844})
         page.get_by_role("button", name="Verbrauch & Kosten", exact=True).click()

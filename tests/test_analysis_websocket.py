@@ -158,6 +158,7 @@ async def test_admin_analysis_read_only(
     assert len(listed) == 1
     assert listed[0]["entry_id"] == entry.entry_id
     assert listed[0]["title"] == "Synthetic service"
+    assert listed[0]["provider_name"] == "Manual"
     assert listed[0]["available"] and not listed[0]["stale"]
     assert METER not in str(listed)
     with (

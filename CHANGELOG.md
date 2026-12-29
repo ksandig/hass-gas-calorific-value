@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0-beta.2 — Practical acceptance refinements (pre-release)
+
+- Show network operator names in the service selector; number only identical captions.
+- Chart Y axes with shared rounded scale, unit and grid lines outside horizontal scroll.
+- Clarify measurement status and singular interval wording in quality diagnostics.
+- New invoice sections start the day after the preceding end date when within the invoice period.
+- No changes to the billing engine, source statistics, or existing service configuration.
+
 ## 0.6.0-beta.1 — Optional analysis dashboard (pre-release)
 
 See [beta release notes](docs/release-notes-0.6.0-beta.1.md) and

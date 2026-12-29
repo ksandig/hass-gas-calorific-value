@@ -16,10 +16,11 @@ from homeassistant.util import dt as dt_util
 
 from .analysis import analyze_period
 from .billing import analyze_billing
-from .const import DOMAIN
+from .const import CONF_PROVIDER, DOMAIN, PROVIDER_MANUAL
 from .data_quality import analyze_quality
 from .energy import HOUR, AnalysisLedger, EnergyHistory
 from .invoice import Invoice, InvoiceError, compare_invoice
+from .providers.registry import PROVIDERS, provider_label
 from .series import INTERVALS, analyze_series
 
 _LOGGER = logging.getLogger(__name__)
@@ -107,9 +108,13 @@ def websocket_entries(hass, connection, msg):
         if energy is None or not _can_read(hass, connection, entry):
             continue
         ledger = energy.analysis_ledger
+        provider = entry.data.get(CONF_PROVIDER)
         item = {
             "entry_id": entry.entry_id,
             "title": entry.title,
+            "provider_name": provider_label(provider, "en")
+            if provider == PROVIDER_MANUAL or provider in PROVIDERS
+            else None,
             "available": ledger is not None,
             "current_status": energy.status,
         }
