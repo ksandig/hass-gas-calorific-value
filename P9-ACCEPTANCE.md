@@ -679,3 +679,20 @@ the v0.5.0 release submitted for HACS catalog admission.
   #17460; do not alter the admission submission or HACS configuration here.
 
 Main promotion and stable publication remain pending.
+
+
+## P9.13 — Release presentation
+
+The user provided the final everyday gas meter card YAML and seven screenshots
+for the release. Both landing pages now promote the optional analysis dashboard
+before the provider list, link to the full screenshot gallery and present the
+compact everyday gas meter card alongside the existing eight-card alternative.
+
+The user-provided screenshots are unchanged. The compact example uses generic
+entity IDs, a separate period helper example, the already-tested optional-contact
+register, and separate opt-in hardware controls; the default example does not
+write to the source counter. The screenshots include those hardware-specific
+controls and show different analysis periods. These are sample UI configurations,
+not new integration features. Validate YAML/templates and local documentation
+links, then rerun the existing CI gates for the exact presentation commit.
+No runtime integration, manifest, HACS configuration, main or release tag changes.

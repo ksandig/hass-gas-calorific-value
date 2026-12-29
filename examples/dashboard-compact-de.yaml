@@ -1,0 +1,443 @@
+# Compact German Sections dashboard: one grid section.
+# Requires Mushroom, card-mod and input_select.gas_auswertungszeitraum
+# (Tag, Woche, Monat, Jahr). See docs/dashboard.md for setup.
+# Replace sensor.gas_zahlerstand and all sensor.gas_calorific_value_* IDs.
+# The displayed meter is read-only. Optional contact and hardware controls:
+# see docs/dashboard.md and examples/gas-meter-controls-de.yaml.
+# Period costs are work-price costs only, not full billing totals.
+type: grid
+cards:
+  - type: heading
+    heading: Gaszähler
+    heading_style: title
+    grid_options:
+      columns: full
+      rows: auto
+  - type: markdown
+    content: |
+      {%- set raw = states('sensor.gas_zahlerstand') -%}
+      {# Optional: set this to your reed contact entity; empty = no contact. #}
+      {%- set contact_entity = '' -%}
+      {%- set contact = states(contact_entity) if contact_entity else none -%}
+      {%- set valid = is_number(raw)
+          and (raw | regex_match('^[0-9]+([.][0-9]{1,2}0*)?$'
+                    if contact_entity else '^[0-9]+([.][0-9]+)?$')) -%}
+
+      <center>
+      <font color="#fcb91c">
+      <ha-icon icon="mdi:gas-burner"></ha-icon>
+      </font>
+      </center>
+
+      <center>
+      {% if valid -%}
+        {%- set parts = raw.split('.') -%}
+        {%- set ival = parts[0] -%}
+        {%- set decimals = 2 if contact_entity else
+              ([2, [3, parts[1] | length if parts | length > 1 else 0] | min] | max) -%}
+        {%- set dval = parts[1][:decimals] if parts | length > 1 else '' -%}
+
+        {%- for i in range([0, 5 - (ival | length)] | max) -%}
+          <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+        {%- endfor -%}
+        {%- for i in ival -%}
+          <ha-icon icon="mdi:numeric-{{ i }}-box"></ha-icon>
+        {%- endfor -%}
+
+        <font color="#db0202"><b>,</b>
+        {%- for i in dval -%}
+          <ha-icon icon="mdi:numeric-{{ i }}-box"></ha-icon>
+        {%- endfor -%}
+        {%- for i in range([0, decimals - (dval | length)] | max) -%}
+          <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+        {%- endfor -%}
+
+        {%- if contact_entity -%}
+          {%- if contact == 'on' -%}
+            <ha-icon icon="mdi:numeric-5-box"></ha-icon>
+          {%- elif contact == 'off' -%}
+            <ha-icon icon="mdi:numeric-0-box"></ha-icon>
+          {%- else -%}
+            </font><font color="#9e9e9e">
+            <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+          {%- endif -%}
+        {%- endif -%}
+        </font><b>m³</b>
+      {%- else -%}
+        <font color="#9e9e9e">
+        <ha-icon icon="mdi:help-circle-outline"></ha-icon>
+        <b>— m³</b>
+        </font>
+      {%- endif %}
+      </center>
+    grid_options:
+      columns: full
+      rows: 2
+    tap_action:
+      action: more-info
+      entity: sensor.gas_zahlerstand
+  - type: heading
+    heading: Gasverbrauch
+    heading_style: subtitle
+    grid_options:
+      columns: full
+      rows: auto
+  - type: custom:mushroom-chips-card
+    alignment: center
+    chips:
+      - type: template
+        icon: mdi:calendar-today
+        content: Tag
+        icon_color: |-
+          {{ 'blue' if is_state('input_select.gas_auswertungszeitraum', 'Tag')
+             else 'grey' }}
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target:
+            entity_id: input_select.gas_auswertungszeitraum
+          data:
+            option: Tag
+      - type: template
+        icon: mdi:calendar-week
+        content: Woche
+        icon_color: |-
+          {{ 'blue' if is_state('input_select.gas_auswertungszeitraum', 'Woche')
+             else 'grey' }}
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target:
+            entity_id: input_select.gas_auswertungszeitraum
+          data:
+            option: Woche
+      - type: template
+        icon: mdi:calendar-month
+        content: Monat
+        icon_color: |-
+          {{ 'blue' if is_state('input_select.gas_auswertungszeitraum', 'Monat')
+             else 'grey' }}
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target:
+            entity_id: input_select.gas_auswertungszeitraum
+          data:
+            option: Monat
+      - type: template
+        icon: mdi:calendar
+        content: Jahr
+        icon_color: |-
+          {{ 'blue' if is_state('input_select.gas_auswertungszeitraum', 'Jahr')
+             else 'grey' }}
+        tap_action:
+          action: perform-action
+          perform_action: input_select.select_option
+          target:
+            entity_id: input_select.gas_auswertungszeitraum
+          data:
+            option: Jahr
+    grid_options:
+      columns: full
+      rows: auto
+  - type: markdown
+    content: >
+      {% set e = 'sensor.gas_calorific_value_gasenergie_kwh' %}
+
+      {% set mapping = {
+        'Tag': ['today', 'Heute'],
+        'Woche': ['this_week', 'Diese Woche'],
+        'Monat': ['this_month', 'Dieser Monat'],
+        'Jahr': ['this_year', 'Dieses Jahr']
+      } %}
+
+      {% set selection = mapping.get(
+        states('input_select.gas_auswertungszeitraum'),
+        mapping['Monat']
+      ) %}
+
+      {% set p = (state_attr(e, 'periods') or {}).get(selection[0], {}) or {} %}
+
+      {% set c = state_attr(e, 'cost_currency') or 'EUR' %}
+
+      {% set unit = '€' if c == 'EUR' else c %}
+
+
+      {% macro fmt(v) -%}
+        {{ ('{:,.2f}'.format(v) | replace(',', '_') | replace('.', ',') | replace('_', '.'))
+           if v is number else '—' }}
+      {%- endmacro %}
+
+
+      {%- set cost = p.get('cost') -%}
+
+      {%- set known = p.get('known_cost') -%}
+
+      {%- set value = cost if cost is number else known if known is number and
+      known > 0 else none -%}
+
+      {%- set partial = p.get('cost_partial', false) or not (cost is number) -%}
+
+      <div>{{ selection[1] }} <ha-icon icon="mdi:meter-gas"></ha-icon></div>
+
+      <div>{{ fmt(p.get('m3')) }}<small> m³</small></div>
+
+      <div>{{ '≈ ' if p.get('estimated') and p.get('kwh') is number else '' }}{{
+      fmt(p.get('kwh')) }}<small> kWh</small></div>
+
+      <div>{{ '≈ ' if p.get('cost_estimated') and value is number else '' }}{{
+      fmt(value) }}<small> {{ unit }}</small>{{ ' †' if partial and value is
+      number else '' }}</div>
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style:
+        ha-markdown $: |
+          :host {
+            padding: 8px 12px !important;
+          }
+          ha-markdown-element > div {
+            margin: 0;
+          }
+          ha-markdown-element > div:nth-of-type(1) {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            line-height: 18px;
+            font-weight: 700;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element ha-icon {
+            color: #487fa5;
+            --mdc-icon-size: 20px;
+          }
+          ha-markdown-element > div:nth-of-type(2) {
+            margin-top: 5px;
+            font-size: 26px;
+            line-height: 30px;
+            color: var(--primary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(3) {
+            font-size: 16px;
+            line-height: 22px;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(4) {
+            font-size: 19px;
+            line-height: 24px;
+            font-weight: 600;
+            color: var(--success-color, #438565);
+          }
+          ha-markdown-element small {
+            font-size: 11px;
+          }
+  - type: markdown
+    content: >
+      {% set e = 'sensor.gas_calorific_value_gasenergie_kwh' %}
+
+      {% set mapping = {
+        'Tag': ['yesterday', 'Gestern'],
+        'Woche': ['last_week', 'Letzte Woche'],
+        'Monat': ['last_month', 'Letzter Monat'],
+        'Jahr': ['last_year', 'Letztes Jahr']
+      } %}
+
+      {% set selection = mapping.get(
+        states('input_select.gas_auswertungszeitraum'),
+        mapping['Monat']
+      ) %}
+
+      {% set p = (state_attr(e, 'periods') or {}).get(selection[0], {}) or {} %}
+
+      {% set c = state_attr(e, 'cost_currency') or 'EUR' %}
+
+      {% set unit = '€' if c == 'EUR' else c %}
+
+
+      {% macro fmt(v) -%}
+        {{ ('{:,.2f}'.format(v) | replace(',', '_') | replace('.', ',') | replace('_', '.'))
+           if v is number else '—' }}
+      {%- endmacro %}
+
+
+      {%- set cost = p.get('cost') -%}
+
+      {%- set known = p.get('known_cost') -%}
+
+      {%- set value = cost if cost is number else known if known is number and
+      known > 0 else none -%}
+
+      {%- set partial = p.get('cost_partial', false) or not (cost is number) -%}
+
+      <div>{{ selection[1] }} <ha-icon icon="mdi:history"></ha-icon></div>
+
+      <div>{{ fmt(p.get('m3')) }}<small> m³</small></div>
+
+      <div>{{ '≈ ' if p.get('estimated') and p.get('kwh') is number else '' }}{{
+      fmt(p.get('kwh')) }}<small> kWh</small></div>
+
+      <div>{{ '≈ ' if p.get('cost_estimated') and value is number else '' }}{{
+      fmt(value) }}<small> {{ unit }}</small>{{ ' †' if partial and value is
+      number else '' }}</div>
+    grid_options:
+      columns: 6
+      rows: auto
+    card_mod:
+      style:
+        ha-markdown $: |
+          :host {
+            padding: 8px 12px !important;
+          }
+          ha-markdown-element > div {
+            margin: 0;
+          }
+          ha-markdown-element > div:nth-of-type(1) {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            line-height: 18px;
+            font-weight: 700;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element ha-icon {
+            color: #487fa5;
+            --mdc-icon-size: 20px;
+          }
+          ha-markdown-element > div:nth-of-type(2) {
+            margin-top: 5px;
+            font-size: 26px;
+            line-height: 30px;
+            color: var(--primary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(3) {
+            font-size: 16px;
+            line-height: 22px;
+            color: var(--secondary-text-color);
+          }
+          ha-markdown-element > div:nth-of-type(4) {
+            font-size: 19px;
+            line-height: 24px;
+            font-weight: 600;
+            color: var(--success-color, #438565);
+          }
+          ha-markdown-element small {
+            font-size: 11px;
+          }
+  - type: markdown
+    content: |
+      <center>
+      <small>≈ Geschätzt · † Teilzeitraum · — Nicht verfügbar</small>
+      </center>
+    grid_options:
+      columns: full
+      rows: auto
+    card_mod:
+      style: |
+        ha-card {
+          background: none;
+          border: none;
+          box-shadow: none;
+          color: var(--secondary-text-color);
+        }
+  - type: heading
+    heading: Berechnungsgrundlagen
+    heading_style: subtitle
+    grid_options:
+      columns: full
+      rows: auto
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_brennwert
+    primary: Brennwert
+    secondary: |-
+      {% set v = states(config.entity) %} {{ (v | replace('.', ',')) ~ ' kWh/m³'
+         if is_number(v) else '—' }}
+    icon: mdi:fire
+    icon_color: '{{ ''amber'' if is_number(states(config.entity)) else ''grey'' }}'
+    tap_action:
+      action: more-info
+    grid_options:
+      columns: 6
+      rows: 1
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_arbeitspreis
+    primary: Arbeitspreis
+    secondary: >-
+      {% set v = states(config.entity) %}
+      {% set u = state_attr(config.entity, 'unit_of_measurement') %}
+      {% if is_number(v) and u == 'EUR/kWh' %}
+        {{ ('%.2f' | format(v | float * 100) | replace('.', ',')) ~ ' ct/kWh' }}
+      {% elif is_number(v) %}
+        {{ (v | replace('.', ',')) ~ (' ' ~ u if u else '') }}
+      {% else %}
+        —
+      {% endif %}
+    icon: mdi:currency-eur
+    icon_color: '{{ ''green'' if is_number(states(config.entity)) else ''grey'' }}'
+    tap_action:
+      action: more-info
+    grid_options:
+      columns: 6
+      rows: 1
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_zustandszahl
+    primary: Zustandszahl
+    secondary: >-
+      {% set v = states(config.entity) %} {{ v | replace('.', ',') if
+      is_number(v) else '—' }}
+    icon: mdi:gauge
+    icon_color: '{{ ''blue'' if is_number(states(config.entity)) else ''grey'' }}'
+    tap_action:
+      action: more-info
+    grid_options:
+      columns: 6
+      rows: 1
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_umrechnungsfaktor
+    primary: Umrechnungsfaktor
+    secondary: >-
+      {% set v = states(config.entity) %} {{ ('%.4f' | format(v | float) |
+      replace('.', ',')) ~ ' kWh/m³'
+         if is_number(v) else '—' }}
+    icon: mdi:calculator-variant-outline
+    icon_color: '{{ ''blue'' if is_number(states(config.entity)) else ''grey'' }}'
+    tap_action:
+      action: more-info
+    grid_options:
+      columns: 6
+      rows: 1
+  - type: custom:mushroom-template-card
+    entity: sensor.gas_calorific_value_datenstatus
+    primary: |-
+      {{ state_translated(config.entity)
+         if has_value(config.entity) else 'Datenstatus unbekannt' }}
+    secondary: >-
+      {% set month = states('sensor.gas_calorific_value_bezugsmonat')
+      %} {% set dt =
+      as_datetime(states('sensor.gas_calorific_value_letzte_erfolgreiche_abfrage'),
+      none) %} Bezugsmonat: {{ month if
+      has_value('sensor.gas_calorific_value_bezugsmonat') else '—' }}
+      {%- if dt is not none %}
+        {% set z = relative_time(dt).split(' ') %}
+        {% set u = {'second':'Sekunde','seconds':'Sekunden','minute':'Minute','minutes':'Minuten','hour':'Stunde','hours':'Stunden','day':'Tag','days':'Tagen','week':'Woche','weeks':'Wochen','month':'Monat','months':'Monaten','year':'Jahr','years':'Jahren'} %}
+        · Abruf vor {{ z[0] }} {{ u.get(z[1], z[1]) }}
+      {%- endif %}
+    icon: mdi:information-outline
+    icon_color: |-
+      {% set s = states(config.entity) %}
+      {% if s == 'provisional' %}
+        amber
+      {% elif s == 'cached' %}
+        orange
+      {% elif not has_value(config.entity) %}
+        grey
+      {% else %}
+        blue
+      {% endif %}
+    tap_action:
+      action: more-info
+    grid_options:
+      columns: full
+      rows: auto

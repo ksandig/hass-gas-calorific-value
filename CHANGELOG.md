@@ -18,6 +18,9 @@ See [release notes (English/Deutsch)](docs/release-notes-0.6.0.md) and
   dependencies or separate HACS repository.
 - German/English UI; existing HA entity read permissions, with dashboard
   visibility managed in HA.
+- Documentation: screenshots of all three analysis views and a compact
+  German gas meter dashboard example with period selector, optional helper
+  and separate hardware controls.
 - Stable promotion of the accepted beta.2 functionality; no changes to the
   calculation engine or frontend since beta.2. Existing providers, meter
   statistics and dashboard configuration remain unchanged.

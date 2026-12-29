@@ -4,6 +4,8 @@ The analysis card is shipped **inside the integration**. No separate HACS
 repository, CDN, custom-card dependency, or automatic dashboard change.
 The existing standard dashboard examples continue to work unchanged.
 
+[Dashboard YAML](../examples/analysis-dashboard.yaml) · [Everyday gas meter card / Gaszähler-Karte](dashboard.md)
+
 ## Installation (English)
 
 1. Install the integration version containing the analysis card and restart
@@ -94,6 +96,27 @@ Zählerstände enthalten.
   buckets, or invoice comparisons, or quality details. Downloads are local.
   They can contain private consumption figures and entered bill details;
   protect them accordingly. Export is not a HA backup or import format.
+
+## Screenshots / Einblicke
+
+Screenshots from a Home Assistant installation (German UI, example data;
+the screenshots show different evaluation periods). / Screenshots aus Home Assistant
+(deutsche Oberfläche, Beispielwerte; verschiedene Auswertungszeiträume).
+
+### Consumption & costs / Verbrauch & Kosten
+
+![Date selection and service selection](assets/analysis-overview.webp)
+![Consumption and accrued costs](assets/analysis-costs.webp)
+![Daily energy chart with metric selector and Y axis](assets/analysis-chart.png)
+
+### Invoice comparison / Rechnungsvergleich
+
+![Invoice input form](assets/analysis-invoice-input.webp)
+![Invoice comparison result and deviations](assets/analysis-invoice-result.webp)
+
+### Data quality / Datenqualität
+
+![Measurement status and coverage](assets/analysis-quality.webp)
 
 ## Removal / Rückbau
 

@@ -1,0 +1,72 @@
+# OPTIONAL card from the screenshot, not part of the read-only example.
+# Requires hardware-specific battery (%), voltage (mV), contact and counter IDs.
+# The +/- actions modify the configured raw counter. Only add these controls
+# if you understand the counter setup and intentionally want write access.
+# Change the Gaszähler heading to 3 columns and insert this card after it.
+type: custom:mushroom-chips-card
+chips:
+  - type: template
+    icon: >-
+      {% set b = states(config.entity) | float(-1) %} {% if not 0 <= b <=
+      100 %}
+        mdi:battery-unknown
+      {% elif b > 75 %}
+        mdi:battery-high
+      {% elif b > 25 %}
+        mdi:battery-medium
+      {% elif b > 0 %}
+        mdi:battery-low
+      {% else %}
+        mdi:battery-outline
+      {% endif %}
+    entity: sensor.gas_meter_battery
+    icon_color: >-
+      {% set b = states(config.entity) | float(-1) %} {% if not 0 <= b <=
+      100 %}
+        grey
+      {% elif b > 75 %}
+        green
+      {% elif b > 25 %}
+        amber
+      {% else %}
+        red
+      {% endif %}
+    tap_action:
+      action: more-info
+    content: >-
+      {% set b = states(config.entity) %} {% set v =
+      states('sensor.gas_meter_voltage') %} {{ b ~ ' %' if
+      is_number(b) and 0 <= (b | float) <= 100 else '— %' }} - {{ ((v |
+      float / 1000) | round(3)) ~ ' V'
+         if is_number(v) else '— V' }}
+  - type: action
+    icon: mdi:minus-circle-outline
+    tap_action:
+      action: perform-action
+      perform_action: counter.decrement
+      target:
+        entity_id: counter.gas_meter_raw
+      data: {}
+  - type: entity
+    entity: binary_sensor.gas_meter_contact
+    content_info: none
+    icon: ''
+  - type: action
+    icon: mdi:plus-circle-outline
+    tap_action:
+      action: perform-action
+      perform_action: counter.increment
+      target:
+        entity_id: counter.gas_meter_raw
+      data: {}
+    hold_action:
+      action: perform-action
+      perform_action: counter.increment
+      target:
+        entity_id: counter.gas_meter_raw
+      data:
+        amount: 10
+grid_options:
+  columns: 9
+  rows: auto
+alignment: end

@@ -3,6 +3,12 @@
 The optional analysis dashboard extends Gas Calorific Value with historical
 consumption, accrued costs, invoice comparison and data-quality diagnostics.
 
+![Consumption and accrued costs](assets/analysis-costs.webp)
+
+[**Screenshots of all three analysis views**](analysis-dashboard.md#screenshots--einblicke) ·
+[Analysis dashboard YAML](../examples/analysis-dashboard.yaml) ·
+[Compact everyday gas meter card and YAML](dashboard.md)
+
 ## Highlights
 
 - Arbitrary inclusive date ranges, independent comparison periods and
@@ -51,6 +57,10 @@ HACS default catalog admission is separate from this release.
 
 Das optionale Analyse-Dashboard ergänzt Gas Calorific Value um historischen
 Verbrauch, aufgelaufene Kosten, Rechnungsvergleich und Datenqualitätsdiagnosen.
+
+[**Screenshots aller drei Analyseansichten**](analysis-dashboard.md#screenshots--einblicke) ·
+[Analyse-Dashboard-YAML](../examples/analysis-dashboard.yaml) ·
+[Kompakte Gaszähler-Karte mit YAML](dashboard.md)
 
 ## Highlights
 

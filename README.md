@@ -13,6 +13,26 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 
 **Available through HACS as a custom repository.** Not yet listed in the HACS default catalog.
 
+## 🔥 NEW in v0.6.0 — Gas analysis dashboard
+
+**See your accrued gas costs before the supplier bill arrives.**
+
+The bundled analysis dashboard offers three views:
+
+- **Consumption & costs:** flexible dates, comparisons, charts and accrued costs including base charges and VAT.
+- **Invoice comparison:** reported bill values, meter sections and deviations from your measurements.
+- **Data quality:** measurement and pricing coverage, estimates and negative meter transitions.
+
+![Gas analysis – consumption and accrued costs](docs/assets/analysis-costs.webp)
+
+| Consumption chart | Invoice comparison | Data quality |
+| --- | --- | --- |
+| [![Consumption chart](docs/assets/analysis-chart.png)](docs/assets/analysis-chart.png) | [![Invoice comparison](docs/assets/analysis-invoice-result.webp)](docs/assets/analysis-invoice-result.webp) | [![Data quality](docs/assets/analysis-quality.webp)](docs/assets/analysis-quality.webp) |
+
+[**Set up the analysis dashboard and see all screenshots**](docs/analysis-dashboard.md) · [Dashboard YAML](examples/analysis-dashboard.yaml)
+
+No additional HACS frontend extension required. Local CSV/JSON exports. Accrued costs are not a forecast or a binding supplier bill.
+
 ## Features
 
 - Monthly calorific values, volume correction factor and data-quality sensors.
@@ -22,13 +42,15 @@ Automatically retrieve monthly gas calorific values, convert your existing gas m
 - German and English configuration. No additional service account.
 - Optional analysis dashboard with flexible date ranges, accrued costs, invoice comparison, data quality and local CSV/JSON exports.
 
-## Dashboard
+## Gas meter card for your everyday dashboard
 
-<img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
+<img src="docs/assets/dashboard-compact.webp" width="360" alt="Gas meter with period selector, consumption, costs and conversion factors">
 
-*Example dashboard (montage from production and test systems; optional meter controls are user-specific).*
+Retro meter register, day/week/month/year selection, current and previous periods, and conversion details. Optional battery and meter controls shown are hardware-specific.
 
-**New in 0.6.0:** [Optional analysis dashboard — installation and usage](docs/analysis-dashboard.md). The existing dashboard remains unchanged.
+[**Compact gas meter card (German YAML)**](examples/dashboard-compact-de.yaml) · [Setup, helper and optional controls](docs/dashboard.md) · [Alternative with eight period cards](examples/dashboard-full-de.yaml)
+
+This example card uses Mushroom and card-mod; the analysis dashboard does not.
 
 ## Supported network operators
 
@@ -65,7 +87,7 @@ Requires Home Assistant **2025.8.0 or newer** and HACS.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
-[Setup and configuration](docs/technical.md) · [Dashboard with gas meter and costs](examples/dashboard-full-de.yaml) · [Dashboard instructions](docs/dashboard.md) · [Changelog](CHANGELOG.md)
+[Setup and configuration](docs/technical.md) · [Compact gas meter card](examples/dashboard-compact-de.yaml) · [Dashboard instructions](docs/dashboard.md) · [Changelog](CHANGELOG.md)
 
 [Troubleshooting and removal](docs/technical.md#troubleshooting-and-removal) · [Contribute a provider](CONTRIBUTING.md).
 

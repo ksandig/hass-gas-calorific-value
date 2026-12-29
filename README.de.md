@@ -13,6 +13,26 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 
 **Über HACS als benutzerdefiniertes Repository verfügbar.** Noch nicht im HACS-Standardkatalog enthalten.
 
+## 🔥 NEU in v0.6.0 — Gasanalyse-Dashboard
+
+**Die aufgelaufenen Gaskosten kennen, noch bevor die Abrechnung im Briefkasten liegt.**
+
+Das direkt mitgelieferte Analyse-Dashboard bietet drei Ansichten:
+
+- **Verbrauch & Kosten:** freie Zeiträume, Vergleiche, Diagramme und aufgelaufene Kosten inklusive Grundpreis und MwSt.
+- **Rechnungsvergleich:** Belegwerte, Zählerabschnitte und Abweichungen zur eigenen Messung.
+- **Datenqualität:** Mess- und Preisabdeckung, Schätzwerte und negative Zählersprünge.
+
+![Gasanalyse – Verbrauch und aufgelaufene Kosten](docs/assets/analysis-costs.webp)
+
+| Verbrauchsverlauf | Rechnungsvergleich | Datenqualität |
+| --- | --- | --- |
+| [![Verbrauchsverlauf](docs/assets/analysis-chart.png)](docs/assets/analysis-chart.png) | [![Rechnungsvergleich](docs/assets/analysis-invoice-result.webp)](docs/assets/analysis-invoice-result.webp) | [![Datenqualität](docs/assets/analysis-quality.webp)](docs/assets/analysis-quality.webp) |
+
+[**Analyse-Dashboard einrichten und alle Screenshots ansehen**](docs/analysis-dashboard.md) · [Dashboard-YAML](examples/analysis-dashboard.yaml)
+
+Keine zusätzliche HACS-Frontend-Erweiterung erforderlich. CSV-/JSON-Export lokal. Die Kosten sind aufgelaufene Werte, keine Prognose oder verbindliche Rechnung.
+
 ## Funktionen
 
 - Brennwert, Zustandszahl, Umrechnungsfaktor und Datenqualität.
@@ -22,13 +42,15 @@ Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und 
 - Einrichtung auf Deutsch und Englisch, kein zusätzliches Benutzerkonto.
 - Optionales Analyse-Dashboard mit freien Zeiträumen, aufgelaufenen Kosten, Rechnungsvergleich, Datenqualität und lokalem CSV-/JSON-Export.
 
-## Dashboard
+## Gaszähler-Karte fürs Alltagsdashboard
 
-<img src="docs/assets/dashboard-example.webp" width="360" alt="Gas meter and consumption dashboard">
+<img src="docs/assets/dashboard-compact.webp" width="360" alt="Gaszähler mit Zeitraumwahl, Verbrauch, Kosten und Berechnungsgrundlagen">
 
-*Beispiel-Dashboard (Fotomontage aus Produktiv- und Testsystem; optionale Zähler-Bedienelemente sind individuell).*
+Nostalgisches Zählwerk, Tag-/Woche-/Monat-/Jahr-Auswahl, aktueller und vorheriger Zeitraum sowie Berechnungsgrundlagen. Optionale Batterie- und Zählerbedienelemente im Screenshot sind hardwareabhängig.
 
-**Neu in 0.6.0:** [Optionales Analyse-Dashboard — Installation und Bedienung](docs/analysis-dashboard.md). Das bestehende Dashboard bleibt unverändert.
+[**Kompakte Gaszähler-Karte (YAML)**](examples/dashboard-compact-de.yaml) · [Einrichtung, Helfer und optionale Bedienelemente](docs/dashboard.md) · [Alternative mit acht Verbrauchskacheln](examples/dashboard-full-de.yaml)
+
+Diese Beispielkarte benötigt Mushroom und card-mod; das Analyse-Dashboard hingegen nicht.
 
 ## Unterstützte Netzbetreiber
 
@@ -65,7 +87,7 @@ Voraussetzung: Home Assistant **2025.8.0 oder neuer** und HACS.
 
 [![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
-[Einrichtung und Details](docs/technical.de.md) · [Dashboard mit Gasuhr und Kosten](examples/dashboard-full-de.yaml) · [Dashboard-Anleitung](docs/dashboard.md) · [Änderungen](CHANGELOG.md)
+[Einrichtung und Details](docs/technical.de.md) · [Kompakte Gaszähler-Karte](examples/dashboard-compact-de.yaml) · [Dashboard-Anleitung](docs/dashboard.md) · [Änderungen](CHANGELOG.md)
 
 [Fehlersuche und Deinstallation](docs/technical.de.md#fehlersuche-und-deinstallation) · [Netzbetreiber beitragen](CONTRIBUTING.md).
 

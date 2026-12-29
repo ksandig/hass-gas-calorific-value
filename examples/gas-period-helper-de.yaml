@@ -1,0 +1,11 @@
+# Optional YAML alternative to creating a dropdown helper in the HA UI.
+# Merge under the existing input_select: key if one already exists.
+input_select:
+  gas_auswertungszeitraum:
+    name: Gas Auswertungszeitraum
+    options:
+      - Tag
+      - Woche
+      - Monat
+      - Jahr
+    icon: mdi:calendar
