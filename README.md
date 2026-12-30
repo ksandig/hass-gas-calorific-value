@@ -11,7 +11,7 @@
 
 Automatically retrieve monthly gas calorific values, convert your existing gas meter's volume into energy and track consumption costs in Home Assistant.
 
-**Available through HACS as a custom repository.** Not yet listed in the HACS default catalog.
+**Available in the HACS default catalog.** Search for **Gas Calorific Value** in HACS — no custom repository required.
 
 ## 🔥 NEW in v0.6.0 — Gas analysis dashboard
 
@@ -74,18 +74,18 @@ Automatic sources currently cover Germany. Manual mode is available worldwide.
 | [Netze BW](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft) | Supply address (postal code, city, street, house number) |
 | Manual | User-entered calorific value |
 
-[Request another network operator](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Network operators are not the same as gas suppliers.
+**Missing your network operator?** [Request a new provider (English)](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml) · [Deutsch](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider-de.yml). Network operators are not the same as gas suppliers. Please share only public sources, not customer data.
 
 ## Installation
 
 Requires Home Assistant **2025.8.0 or newer** and HACS.
 
-1. Add this repository to HACS using the button below (category: Integration).
-2. Download Gas Calorific Value; choose the latest stable release when available.
+1. Open HACS and search for **Gas Calorific Value** (category: Integration), or open the listing using the button below.
+2. Download the latest stable release.
 3. Restart Home Assistant.
 4. Open **Settings → Devices & services → Add integration** and select **Gas Calorific Value**.
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
+[![Open Gas Calorific Value in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
 [Setup and configuration](docs/technical.md) · [Compact gas meter card](examples/dashboard-compact-de.yaml) · [Dashboard instructions](docs/dashboard.md) · [Changelog](CHANGELOG.md)
 

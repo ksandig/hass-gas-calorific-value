@@ -1,40 +1,82 @@
-name: Network operator / Netzbetreiber
-description: Suggest an official source of monthly gas calorific values.
+name: New network operator (EN)
+description: Request support for a gas network operator and its calorific value source.
 title: "[Provider]: "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping expand Gas Calorific Value!
+        Please check the [supported operators](https://github.com/ksandig/hass-gas-calorific-value#supported-network-operators) and [existing issues](https://github.com/ksandig/hass-gas-calorific-value/issues) first.
+        We need the gas network or metering operator, not your gas supplier.
+
+        **Issues are public.** Never share actual MaLo/MeLo IDs, meter numbers, private addresses, bills, credentials or personal data.
   - type: input
     id: provider
     attributes:
-      label: Network operator / Netzbetreiber
+      label: Network operator
+      placeholder: Official company name
     validations:
       required: true
   - type: input
+    id: area
+    attributes:
+      label: Country and public service area (optional)
+      placeholder: Germany, Saxony
+  - type: input
     id: url
     attributes:
-      label: Official publication URL
+      label: Official source URL
+      description: Link to the calorific value publication or query page, without personal parameters. If unknown, link to the operator's official website.
+      placeholder: https://...
     validations:
       required: true
   - type: dropdown
     id: identifier
     attributes:
-      label: Required identifier (do not enter its actual value)
+      label: Required identifier
+      description: Select the type only, never enter its actual value.
       options:
-        - None
-        - Region / district
-        - MaLo
-        - MeLo
-        - Other / unknown
+        - No identifier
+        - Region / calorific value district
+        - Postal code / city
+        - Supply address
+        - Market location (MaLo)
+        - Metering location (MeLo)
+        - Meter number
+        - Other / combination / unknown
     validations:
       required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Access to calorific values
+      options:
+        - Public without login
+        - Login or customer credentials required
+        - Unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Publication format (optional)
+      options:
+        - Web page / online query
+        - Excel / CSV
+        - PDF
+        - JSON / XML / API
+        - Other / multiple / unknown
   - type: textarea
     id: details
     attributes:
-      label: Data format, historical coverage and additional information
-      description: No real IDs, addresses, bills, credentials or private data. If a valid ID is required, offer to test locally.
+      label: Additional information (optional)
+      description: Monthly coverage, historical availability, units, publication timing or instructions to find the data. Public links only. If personal identifiers are needed, you may offer to test locally.
   - type: checkboxes
     id: privacy
     attributes:
-      label: Privacy
+      label: Checklist
       options:
-        - label: I have not included private customer data.
+        - label: I checked the supported operators and existing requests.
+          required: true
+        - label: I have not included private customer data or credentials.
           required: true

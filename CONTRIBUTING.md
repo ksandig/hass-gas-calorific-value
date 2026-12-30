@@ -4,6 +4,21 @@ GCV follows a source/adapter model similar to WCS. Contributors implement only
 the source-specific retrieval and normalization; Home Assistant configuration,
 daily updates, cache, energy calculations, statistics and sensors remain shared.
 
+## Request a new provider
+
+You do not need to write code to suggest a network operator. Check the
+[supported operators](README.md#supported-network-operators) and
+[existing issues](https://github.com/ksandig/hass-gas-calorific-value/issues),
+then use the dedicated request form:
+[English](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml)
+· [Deutsch](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider-de.yml).
+
+An official public source for monthly calorific values is particularly useful.
+If the source requires a customer-specific identifier, describe only its type
+and offer to test the integration locally; never post its actual value, a
+private address, credentials or a bill. A request does not guarantee that the
+source can be supported.
+
 ## Provider contract
 
 1. Find the official public source and document its URL, identifier type,

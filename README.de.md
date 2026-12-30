@@ -11,7 +11,7 @@
 
 Monatliche Gasbrennwerte automatisch abrufen, Gasverbrauch in kWh umrechnen und Verbrauchskosten in Home Assistant anzeigen.
 
-**Über HACS als benutzerdefiniertes Repository verfügbar.** Noch nicht im HACS-Standardkatalog enthalten.
+**Im HACS-Standardkatalog verfügbar.** Einfach in HACS nach **Gas Calorific Value** suchen — kein benutzerdefiniertes Repository erforderlich.
 
 ## 🔥 NEU in v0.6.0 — Gasanalyse-Dashboard
 
@@ -74,18 +74,18 @@ Automatische Quellen derzeit für Deutschland. Der manuelle Modus ist weltweit n
 | [Netze BW](https://www.netze-bw.de/unternehmen/veroeffentlichungen/gasbrennwert-auskunft) | Verbrauchsstellenadresse (PLZ, Ort, Straße, Hausnummer) |
 | Manuell | Eigener Brennwert |
 
-[Weiteren Netzbetreiber vorschlagen](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe.
+**Dein Netzbetreiber fehlt?** [Neuen Netzbetreiber vorschlagen (Deutsch)](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider-de.yml) · [English](https://github.com/ksandig/hass-gas-calorific-value/issues/new?template=provider.yml). Netzbetreiber und Gaslieferant sind nicht dasselbe. Bitte nur öffentliche Quellen angeben, keine Kundendaten.
 
 ## Installation
 
 Voraussetzung: Home Assistant **2025.8.0 oder neuer** und HACS.
 
-1. Das Repository über die Schaltfläche unten zu HACS hinzufügen (Kategorie: Integration).
-2. Gas Calorific Value herunterladen; sofern verfügbar, das neueste stabile Release auswählen.
+1. HACS öffnen und nach **Gas Calorific Value** suchen (Kategorie: Integration) oder den Eintrag über die Schaltfläche unten öffnen.
+2. Das neueste stabile Release herunterladen.
 3. Home Assistant neu starten.
 4. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** **Gas Calorific Value** auswählen.
 
-[![Add to Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
+[![Gas Calorific Value in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ksandig&repository=hass-gas-calorific-value&category=integration)
 
 [Einrichtung und Details](docs/technical.de.md) · [Kompakte Gaszähler-Karte](examples/dashboard-compact-de.yaml) · [Dashboard-Anleitung](docs/dashboard.md) · [Änderungen](CHANGELOG.md)
 

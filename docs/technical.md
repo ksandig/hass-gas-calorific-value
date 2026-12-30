@@ -13,7 +13,7 @@ Home Assistant integration for automatically retrieving monthly gas calorific va
 
 ## Installation and configuration
 
-Use a custom HACS repository or copy `custom_components/gas_calorific_value` into the Home Assistant configuration directory under `custom_components/`, restart and add **Gas Calorific Value** in Devices & services. Minimum supported version: HA 2025.8.0. No YAML.
+Search for **Gas Calorific Value** in HACS and download the latest stable release, or copy `custom_components/gas_calorific_value` into the Home Assistant configuration directory under `custom_components/`, restart and add **Gas Calorific Value** in Devices & services. Minimum supported version: HA 2025.8.0. No YAML.
 
 Choose a name and a provider. For inetz, enter the 33-character metering location ID from the gas bill and the required volume correction factor (`Zustandszahl`). Set a manual fallback if desired. A temporarily unavailable service can be configured with a fallback after explicit confirmation; unverified identity is not treated as verified. An explicit unknown identifier or invalid response cannot be bypassed during setup. Changes to numeric inputs are available through Configure. To change the metering location or provider, add a separate entry or remove/re-add it.
 

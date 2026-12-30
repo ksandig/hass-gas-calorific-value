@@ -12,7 +12,7 @@ Der inetz-Monatsbrennwert ist laut Anbieter ein Orientierungswert. Für den lauf
 
 Die Messlokation wird in der HA-Konfiguration gespeichert und nur zur Abfrage über HTTPS an inetz übertragen. Keine echten Kennungen in Git, Diagnosen oder Testdaten; keine Rohdaten von HTTP-Anfragen öffentlich teilen. Die Webschnittstelle hat keine öffentlich dokumentierte Stabilitätsgarantie.
 
-Für Installation und Tests siehe [README.md](../README.md) und [Projektauftrag](../PROJECT.md).
+Für die Installation in HACS nach **Gas Calorific Value** suchen (kein benutzerdefiniertes Repository erforderlich). Weitere Installationshinweise siehe [README.de.md](../README.de.md); Tests siehe [Projektauftrag](../PROJECT.md).
 
 ## Energieumrechnung
 

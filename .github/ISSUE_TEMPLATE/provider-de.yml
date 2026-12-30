@@ -1,0 +1,82 @@
+name: Neuer Netzbetreiber (DE)
+description: Unterstützung eines Gasnetzbetreibers und seiner Brennwertquelle vorschlagen.
+title: "[Provider]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vielen Dank für deine Unterstützung bei der Erweiterung von Gas Calorific Value!
+        Bitte prüfe zunächst die [unterstützten Netzbetreiber](https://github.com/ksandig/hass-gas-calorific-value/blob/main/README.de.md#unterstützte-netzbetreiber) und [bestehende Issues](https://github.com/ksandig/hass-gas-calorific-value/issues).
+        Gesucht ist der Gasnetz- oder Messstellenbetreiber, nicht dein Gaslieferant.
+
+        **Issues sind öffentlich.** Bitte keine echten MaLo-/MeLo-IDs, Zählernummern, Privatadressen, Rechnungen, Zugangsdaten oder personenbezogenen Daten veröffentlichen.
+  - type: input
+    id: provider
+    attributes:
+      label: Netzbetreiber
+      placeholder: Offizieller Unternehmensname
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Land und öffentliches Netzgebiet (optional)
+      placeholder: Deutschland, Sachsen
+  - type: input
+    id: url
+    attributes:
+      label: Link zur offiziellen Quelle
+      description: Link zur Brennwertveröffentlichung oder Abfrageseite ohne persönliche Parameter. Falls unbekannt, die offizielle Webseite des Netzbetreibers angeben.
+      placeholder: https://...
+    validations:
+      required: true
+  - type: dropdown
+    id: identifier
+    attributes:
+      label: Benötigte Kennung
+      description: Nur die Art der Kennung auswählen, niemals deren tatsächlichen Wert eingeben.
+      options:
+        - Keine Kennung
+        - Region / Brennwertbezirk
+        - PLZ / Ort
+        - Verbrauchsstellenadresse
+        - Marktlokation (MaLo)
+        - Messlokation (MeLo)
+        - Zählernummer
+        - Andere / Kombination / unbekannt
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Zugriff auf die Brennwerte
+      options:
+        - Öffentlich ohne Anmeldung
+        - Anmeldung oder kundenspezifische Zugangsdaten erforderlich
+        - Unbekannt
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Veröffentlichungsformat (optional)
+      options:
+        - Webseite / Online-Abfrage
+        - Excel / CSV
+        - PDF
+        - JSON / XML / API
+        - Andere / mehrere / unbekannt
+  - type: textarea
+    id: details
+    attributes:
+      label: Weitere Informationen (optional)
+      description: Monatswerte, historische Verfügbarkeit, Einheiten, Veröffentlichungszeitpunkt oder Hinweise zum Abruf. Nur öffentliche Links. Bei benötigten persönlichen Kennungen kannst du einen lokalen Test anbieten.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Checkliste
+      options:
+        - label: Ich habe die unterstützten Netzbetreiber und vorhandenen Anfragen geprüft.
+          required: true
+        - label: Ich habe keine privaten Kundendaten oder Zugangsdaten angegeben.
+          required: true
